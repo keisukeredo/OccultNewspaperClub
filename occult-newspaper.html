@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>オカルト新聞部</title>
+  <style>
+    :root {
+      --mincho: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+      --gothic: "Yu Gothic", "YuGothic", "Hiragino Sans", "Meiryo", sans-serif;
+      --paper: #f3ecdf;
+      --ink: #1a3358;
+      --pencil: #2a2724;
+      --quiet: #4a453e;
+      --cloth: #1c2230;
+      --rule: rgba(90, 70, 40, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      background: #241f1c;
+      color: var(--pencil);
+      font-family: var(--gothic);
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+
+    main {
+      min-height: 100%;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+    }
+
+    aside {
+      background: #efe6d6;
+      color: var(--pencil);
+      padding: 28px 22px 40px;
+      overflow: auto;
+    }
+    aside h1 {
+      font-family: var(--mincho);
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      margin: 0 0 6px;
+    }
+    aside .lead {
+      margin: 0 0 22px;
+      color: var(--quiet);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    aside h2 {
+      margin: 18px 0 6px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      color: #6a6258;
+    }
+    aside button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: 0;
+      border-radius: 0;
+      min-height: 34px;
+      padding: 4px 8px;
+      color: var(--pencil);
+    }
+    aside button[aria-current="true"] {
+      color: var(--ink);
+      box-shadow: inset 2px 0 0 var(--ink);
+    }
+    .reset {
+      margin-top: 22px;
+      color: var(--quiet);
+    }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 28px 20px;
+    }
+    .help {
+      max-width: 390px;
+      margin: 0;
+      color: #d7cec2;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .phone {
+      width: min(390px, 100%);
+      height: min(800px, calc(100vh - 120px));
+      min-height: 640px;
+      background: #121418;
+      border-radius: 36px;
+      padding: 12px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.38);
+    }
+    .screen {
+      position: relative;
+      height: 100%;
+      border-radius: 26px;
+      overflow: hidden;
+      background: var(--paper);
+      touch-action: none;
+    }
+
+    .cover {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(rgba(255, 255, 255, 0.04) 0.6px, transparent 0.6px) 0 0 / 3px 3px,
+        var(--cloth);
+      color: #f3ecdf;
+      padding-top: 22px;
+    }
+    .board {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      padding: 18px 18px 8px 22px;
+      min-height: 0;
+    }
+    .label {
+      flex: 1;
+      border: 1px solid rgba(243, 236, 223, 0.45);
+      background: #f4efe6;
+      color: var(--pencil);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .label-day, .label-week {
+      margin: 0;
+      font-family: var(--mincho);
+      font-style: italic;
+      color: var(--ink);
+    }
+    .label-center { text-align: center; }
+    .label h1 {
+      margin: 0;
+      font-family: var(--mincho);
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+    }
+    .label-week { margin-top: 8px; }
+    .label-thick {
+      margin: 0;
+      text-align: right;
+      color: #5c564e;
+      font-size: 12px;
+    }
+    .signatures {
+      width: 26px;
+      margin-left: 8px;
+      display: flex;
+      gap: 2px;
+    }
+    .signatures i {
+      flex: 1;
+      background: linear-gradient(#d9cbb3, #c3b49a);
+    }
+    .signatures i:nth-child(odd) { background: linear-gradient(#efe6d6, #ddcfb8); }
+
+    .sheet {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(ellipse at 82% 12%, rgba(176, 136, 78, 0.09), transparent 34%),
+        var(--paper);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      padding: 16px 18px 0;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: #6a6258;
+    }
+    .paper {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      margin: 10px 16px 8px;
+      padding: 8px 8px 8px 16px;
+      overflow: auto;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 31px,
+        var(--rule) 32px
+      );
+    }
+    .edge {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 12px;
+    }
+    .edge-left {
+      left: 0;
+      background: linear-gradient(90deg, #d9cbb6, rgba(217, 203, 182, 0));
+    }
+    .edge-right {
+      right: 0;
+      background: linear-gradient(270deg, #d9cbb6, rgba(217, 203, 182, 0));
+    }
+
+    .ink {
+      margin: 0 0 8px;
+      font-family: var(--mincho);
+      font-style: italic;
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--ink);
+      text-shadow: 0 0 0.45px rgba(26, 51, 88, 0.9);
+    }
+    .pencil, .pencil-input, .headline-input {
+      font-family: var(--gothic);
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--pencil);
+    }
+    .pencil { margin: 0; }
+    .pencil-input, .headline-input {
+      display: block;
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid rgba(42, 39, 36, 0.35);
+      border-radius: 0;
+      background: transparent;
+      padding: 2px 0 6px;
+    }
+    .pencil-input::placeholder, .headline-input::placeholder { color: #6f675e; }
+    .headline, .ink.headline, .headline-input {
+      font-family: var(--mincho);
+      font-size: 20px;
+      line-height: 1.45;
+    }
+    .headline { margin: 4px 0 10px; }
+    .ink.headline { font-size: 18px; }
+    .headline-input { margin: 4px 0 10px; color: #1c1a17; }
+    .ghost {
+      margin: 0;
+      color: #514c46;
+      font-family: var(--mincho);
+      font-size: 13px;
+      line-height: 1.4;
+      text-decoration: line-through;
+      text-decoration-thickness: 1px;
+    }
+    .kicker {
+      margin: 0 0 4px;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: #5c564e;
+    }
+    .body { margin: 0; font-size: 14px; line-height: 1.65; }
+    .short {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(90, 70, 40, 0.25);
+    }
+    .sum { margin: 0 0 8px; font-size: 14px; line-height: 1.6; }
+
+    .shot { margin: 0 0 10px; }
+    .shot-art {
+      height: 108px;
+      border: 1px solid #cfc3b0;
+      background: #e7dfd0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .shot figcaption {
+      padding-top: 4px;
+      font-size: 12px;
+      color: var(--quiet);
+    }
+    .shot.is-empty .shot-art {
+      background:
+        repeating-linear-gradient(transparent, transparent 31px, var(--rule) 32px),
+        #f7f1e6;
+    }
+    .shot.is-floor .shot-art {
+      background:
+        radial-gradient(ellipse at 70% 20%, rgba(158, 180, 196, 0.38), transparent 42%),
+        linear-gradient(#6a5e52, #3a332c);
+    }
+    .shot-figure {
+      width: 34px;
+      height: 86px;
+      border-radius: 20px 20px 10px 10px;
+      background: radial-gradient(ellipse at 50% 18%, #8d877e, #2a2622 68%);
+    }
+    .prints-svg { width: 190px; height: 100px; color: #243044; }
+    .shot .toe, .is-focus .toe { opacity: 1; }
+    .view .toe { opacity: 0; }
+    .view.is-focus .toe { opacity: 1; }
+
+    .scrap {
+      margin-top: 14px;
+      padding: 8px 10px 2px;
+      border: 1px dashed #b7aa96;
+    }
+    .tag {
+      margin: 0 0 6px;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: #5c564e;
+    }
+    .stain {
+      position: absolute;
+      top: 22px;
+      right: 24px;
+      width: 48px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(150, 112, 64, 0.38), transparent 72%);
+    }
+    .leads { display: flex; gap: 16px; margin: 0 0 8px; }
+    .leads button {
+      min-width: 36px;
+      min-height: 32px;
+      border: 0;
+      background: none;
+      color: #5c564e;
+      letter-spacing: 0.12em;
+    }
+    .leads button[aria-pressed="true"] {
+      color: #1c1a17;
+      box-shadow: inset 0 -1px 0 #1c1a17;
+    }
+
+    .primary, .quiet {
+      border: 0;
+      border-radius: 0;
+    }
+    .primary {
+      margin: 0 18px 8px;
+      min-height: 46px;
+      background: #241f1c;
+      color: #f4efe6;
+      letter-spacing: 0.12em;
+    }
+    .primary.on-cover {
+      background: #f3ecdf;
+      color: #241f1c;
+    }
+    .primary:active { transform: translateY(1px); }
+    .quiet {
+      display: block;
+      width: 100%;
+      min-height: 40px;
+      background: none;
+      color: var(--quiet);
+      font-size: 13px;
+    }
+    .quiet.on-dark { color: #d7cec2; }
+    .quiet-slot { height: 40px; }
+
+    .news { background: #f7f4ee; }
+    .news .mast {
+      padding: 18px 18px 0;
+      text-align: center;
+    }
+    .news .mast b {
+      display: block;
+      font-family: var(--mincho);
+      font-weight: 500;
+      letter-spacing: 0.28em;
+      font-size: 15px;
+    }
+    .news .mast span {
+      display: block;
+      margin-top: 4px;
+      color: #5c564e;
+      font-size: 12px;
+    }
+    .news .rule {
+      height: 7px;
+      margin: 8px 18px 0;
+      background:
+        linear-gradient(#1c1a17, #1c1a17) top / 100% 1px no-repeat,
+        linear-gradient(#1c1a17, #1c1a17) bottom / 100% 3px no-repeat;
+    }
+    .news .paper {
+      background-image: none;
+      padding-left: 8px;
+    }
+    .shelf-row {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: 0;
+      border-top: 1px solid #cfc3b0;
+      padding: 12px 0;
+    }
+    .shelf-row small { color: #5c564e; font-size: 12px; }
+    .shelf-row strong {
+      display: block;
+      margin-top: 4px;
+      font-family: var(--mincho);
+      font-weight: 500;
+      font-size: 16px;
+      line-height: 1.45;
+    }
+
+    .view { position: absolute; inset: 0; overflow: hidden; background: #141210; color: #f3ecdf; }
+    .world {
+      position: absolute;
+      inset: -6% -42% -4%;
+      transform: translate(calc(var(--x) * -16%), calc(var(--y) * 5%)) scale(calc(0.94 + var(--y) * 0.95));
+      transform-origin: 50% 80%;
+    }
+    .wall {
+      position: absolute;
+      inset: 0 0 58% 0;
+      background: linear-gradient(#2a2624, #161412);
+    }
+    .window {
+      position: absolute;
+      left: 42%;
+      top: 14%;
+      width: 96px;
+      height: 124px;
+      background: linear-gradient(#c5d5de, #31404c 80%);
+      box-shadow: inset 0 0 0 7px #1a1816, 0 0 36px rgba(158, 180, 196, 0.4);
+    }
+    .window::before, .window::after {
+      content: "";
+      position: absolute;
+      background: #1a1816;
+    }
+    .window::before { left: calc(50% - 2px); top: 7px; bottom: 7px; width: 4px; }
+    .window::after { top: calc(50% - 2px); left: 7px; right: 7px; height: 4px; }
+    .wall::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 8px;
+      background: #4a433c;
+    }
+    .door {
+      position: absolute;
+      left: 8%;
+      bottom: 0;
+      width: 74px;
+      height: 86%;
+      background: #100e0c;
+      border: 1px solid rgba(232, 220, 200, 0.18);
+    }
+    .bookcase {
+      position: absolute;
+      left: 62%;
+      bottom: 0;
+      width: 24%;
+      height: 92%;
+      border: 1px solid rgba(232, 220, 200, 0.72);
+      background: rgba(8, 7, 6, 0.55);
+    }
+    .bookcase i {
+      display: block;
+      height: 2px;
+      margin: 28px 8px 0;
+      background: rgba(232, 220, 200, 0.62);
+    }
+    .figure { position: absolute; left: 64%; bottom: 0; }
+    .figure span {
+      display: block;
+      width: 36px;
+      height: 168px;
+      border-radius: 20px 20px 6px 6px;
+      background: linear-gradient(#d7e0e8, #24303a 46%, #12161c);
+      opacity: 0.92;
+    }
+    .figure.is-in span { opacity: 1; box-shadow: 0 0 18px rgba(186, 204, 214, 0.35); }
+    .floor {
+      position: absolute;
+      inset: 42% 0 0 0;
+      background:
+        radial-gradient(ellipse at 48% 0%, rgba(158, 180, 196, 0.22), transparent 36%),
+        repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 0 2px, transparent 2px 26px),
+        linear-gradient(#5c5146, #2a241e 72%);
+    }
+    .floor .prints-svg {
+      position: absolute;
+      left: 50%;
+      top: 16%;
+      width: min(96%, 420px);
+      transform: translateX(-50%);
+      color: #141820;
+    }
+    .brackets i {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid #e7dcc6;
+      opacity: 0;
+    }
+    .view.is-focus .brackets i { opacity: 1; transition: transform 160ms ease; }
+    .brackets i:nth-child(1) { top: 54px; left: 16px; border-right: 0; border-bottom: 0; }
+    .brackets i:nth-child(2) { top: 54px; right: 16px; border-left: 0; border-bottom: 0; }
+    .brackets i:nth-child(3) { bottom: 176px; left: 16px; border-right: 0; border-top: 0; }
+    .brackets i:nth-child(4) { bottom: 176px; right: 16px; border-left: 0; border-top: 0; }
+    .view.is-focus .brackets i:nth-child(1) { transform: translate(7px, 7px); }
+    .view.is-focus .brackets i:nth-child(2) { transform: translate(-7px, 7px); }
+    .view.is-focus .brackets i:nth-child(3) { transform: translate(7px, -7px); }
+    .view.is-focus .brackets i:nth-child(4) { transform: translate(-7px, -7px); }
+    .place {
+      position: absolute;
+      top: 8px;
+      left: 12px;
+      z-index: 2;
+      margin: 0;
+      padding: 8px 4px;
+      border: 0;
+      background: none;
+      color: #e7ded2;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+    }
+    .slip {
+      position: absolute;
+      left: 14px;
+      right: 92px;
+      bottom: 98px;
+      z-index: 2;
+      min-height: 38px;
+      padding: 8px 10px 4px;
+      background: #f7f1e6;
+      color: var(--ink);
+      transform: rotate(-0.7deg);
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.22);
+    }
+    .slip .ink { font-size: 13px; margin: 0 0 4px; }
+    .shutter {
+      position: absolute;
+      left: 50%;
+      bottom: 20px;
+      z-index: 2;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2px solid #f3ecdf;
+      background: transparent;
+      transform: translateX(-50%);
+    }
+    .shutter::after {
+      content: "";
+      display: block;
+      width: 46px;
+      height: 46px;
+      margin: 7px auto 0;
+      border-radius: 50%;
+      background: #f3ecdf;
+    }
+    .shutter:active::after { transform: scale(0.92); }
+    .end-day {
+      position: absolute;
+      right: 6px;
+      bottom: 28px;
+      z-index: 2;
+      min-height: 44px;
+      padding: 8px;
+      border: 0;
+      background: none;
+      color: #f0e8dc;
+      font-size: 12px;
+    }
+    .flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .flash.on { animation: flash 160ms ease; }
+    @keyframes flash { from { opacity: 0.82; } to { opacity: 0; } }
+
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr; }
+      aside { order: 2; }
+      .phone { min-height: 680px; height: 780px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flash.on, .brackets i { animation: none; transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="live" class="sr" aria-live="polite"></div>
+  <main>
+    <aside id="rail">
+      <h1>オカルト新聞部</h1>
+      <p class="lead">右の電話が手帳です。名前を押すと、その画面の例が開きます。</p>
+      <h2>起動</h2>
+      <button type="button" data-screen="cover">表紙</button>
+      <h2>手帳・平日</h2>
+      <button type="button" data-screen="today">今日のページ</button>
+      <button type="button" data-screen="thin">手掛かりが薄い</button>
+      <button type="button" data-screen="paste">連載を貼る</button>
+      <button type="button" data-screen="scoop">端切れ</button>
+      <button type="button" data-screen="after">巡回が残る</button>
+      <button type="button" data-screen="blank">何も残らない</button>
+      <button type="button" data-screen="week">めくった頁</button>
+      <h2>現場</h2>
+      <button type="button" data-screen="field">現場・開始</button>
+      <button type="button" data-screen="fieldHint">現場・もう一行</button>
+      <button type="button" data-screen="focus">現場・ピント</button>
+      <button type="button" data-screen="fieldFree">自由取材</button>
+      <h2>日曜と号</h2>
+      <button type="button" data-screen="sunday">日曜の編集</button>
+      <button type="button" data-screen="extra">号外</button>
+      <button type="button" data-screen="issue">刷り上がり</button>
+      <button type="button" data-screen="shelf">これまでの号</button>
+      <button type="button" class="reset" data-screen="cover">最初の表紙</button>
+    </aside>
+    <section class="stage">
+      <div class="phone" id="phone">
+        <div class="screen" id="screen"></div>
+      </div>
+      <p class="help">現場はドラッグです。上へ引くと床に近づき、左へ引くと棚の方を向きます。足跡が枠いっぱいに入ると、四隅が寄ります。自由取材中は、左上の曜日を押すと手帳に戻ります。</p>
+    </section>
+  </main>
+  <script>
+    (function () {
+      const PROVISIONAL = "四本指の通行人、わが家を横断";
+      const phone = document.getElementById("phone");
+      const screenEl = document.getElementById("screen");
+      let hintTimer = 0;
+      let gesture = null;
+
+      function baseState() {
+        return {
+          screen: "cover",
+          printed: false,
+          front: "serial",
+          headline: PROVISIONAL,
+          scoopHeadline: "",
+          pencil: "",
+          photoKind: "trace",
+          shotTrace: false,
+          hasScrap: false,
+          saved: false,
+          dayClosed: false,
+          freeLeft: true,
+          thin: false,
+          hinted: false,
+          focused: false,
+          mode: "serial",
+          page: 2,
+          lookX: 0,
+          lookY: 0.16,
+          shelfEntry: "cover",
+          issueFrom: "print",
+          dow: "wed",
+          rare: true,
+          lead: 0,
+          pageTitle: "水曜・3日目",
+          editing: false,
+          taking: false,
+        };
+      }
+
+      let state = baseState();
+
+      function esc(value) {
+        return String(value).replace(/[&<>"']/g, (ch) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        }[ch]));
+      }
+
+      function clearHint() {
+        if (hintTimer) clearTimeout(hintTimer);
+        hintTimer = 0;
+      }
+
+      function pastPages() {
+        const pages = [
+          {
+            title: "月曜・1日目",
+            photo: "玄関の足跡",
+            pencil: "指は四本。三つ、湿っている",
+            ink: "近い",
+          },
+          {
+            title: "火曜・2日目",
+            photo: "壁際までの足跡",
+            pencil: "同じ歩幅のまま、壁際まで続いていた",
+            ink: "近い",
+            scrap: true,
+          },
+        ];
+        if (state.thin) {
+          pages.push({
+            title: "水曜・3日目",
+            photo: "玄関の足跡",
+            pencil: "指は四本。水がまだ乾いていない",
+            ink: "近い。ページに残して",
+          });
+        }
+        return pages;
+      }
+
+      function todayIndex() {
+        return state.thin ? 3 : 2;
+      }
+
+      function todayScreen() {
+        if (state.saved || state.hasScrap) return "after";
+        if (state.dayClosed) return "blank";
+        if (state.thin) return "thin";
+        return "today";
+      }
+
+      function visualId() {
+        if (state.screen === "field") {
+          if (state.mode === "free") return "fieldFree";
+          if (state.focused) return "focus";
+          if (state.hinted) return "fieldHint";
+          return "field";
+        }
+        return state.screen;
+      }
+
+      function markRail() {
+        const current = visualId();
+        document.querySelectorAll("#rail [data-screen]").forEach((button) => {
+          const on = button.dataset.screen === current && !button.classList.contains("reset");
+          button.setAttribute("aria-current", on ? "true" : "false");
+        });
+      }
+
+      function inkLine(text) {
+        return `<p class="ink">${esc(text)}</p>`;
+      }
+
+      function printsSvg() {
+        const foot = (x, y, rot) => `
+          <g transform="translate(${x} ${y}) rotate(${rot})">
+            <ellipse cx="0" cy="0" rx="11" ry="18" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.7"></ellipse>
+            <g class="toe" fill="none" stroke="currentColor" stroke-width="1.4">
+              <circle cx="-12" cy="-26" r="2.2"></circle>
+              <circle cx="-4" cy="-29" r="2.2"></circle>
+              <circle cx="4" cy="-29" r="2.2"></circle>
+              <circle cx="12" cy="-25" r="2.2"></circle>
+            </g>
+          </g>`;
+        return `<svg class="prints-svg" viewBox="0 0 230 130" aria-hidden="true">
+          ${foot(62, 78, -18)}${foot(118, 68, -6)}${foot(172, 80, 8)}
+        </svg>`;
+      }
+
+      function photoBlock(label, kind) {
+        if (kind === "empty") {
+          return `<figure class="shot is-empty"><div class="shot-art"></div></figure>`;
+        }
+        const art = kind === "figure"
+          ? `<div class="shot-figure"></div>`
+          : kind === "floor"
+            ? ""
+            : printsSvg();
+        const floor = kind === "floor" ? " is-floor" : "";
+        return `<figure class="shot${floor}"><div class="shot-art">${art}</div><figcaption>${esc(label)}</figcaption></figure>`;
+      }
+
+      function scrapBlock() {
+        return `<div class="scrap"><p class="tag">未分類</p><p class="pencil">本棚の端に、人の形</p>${inkLine("これは頼んでいない")}</div>`;
+      }
+
+      function pencilField(editable) {
+        if (!editable) return `<p class="pencil">${esc(state.pencil)}</p>`;
+        return `<input id="pencil" class="pencil-input" maxlength="48" value="${esc(state.pencil)}" placeholder="一行だけ" aria-label="鉛筆の一行" autocomplete="off" enterkeyhint="done">`;
+      }
+
+      function head(title) {
+        return `<header class="top"><span>オカルト新聞部</span><span>${esc(title)}</span></header>`;
+      }
+
+      function actions(primary, quiet, dark) {
+        const main = primary
+          ? `<button type="button" class="primary${dark ? " on-cover" : ""}" data-go="${primary.go}">${esc(primary.label)}</button>`
+          : "";
+        const sub = quiet
+          ? `<button type="button" class="quiet${dark ? " on-dark" : ""}" data-go="${quiet.go}">${esc(quiet.label)}</button>`
+          : "";
+        return main + sub;
+      }
+
+      function sheet(title, inner, foot, edge) {
+        return `<div class="sheet">${head(title)}<div class="paper">${edge ? `<div class="edge edge-${edge}"></div>` : ""}${inner}</div>${foot}</div>`;
+      }
+
+      function traceInFrame() {
+        return state.lookY > 0.55 && Math.abs(state.lookX) < 0.42;
+      }
+
+      function figureInFrame() {
+        return state.lookX > 0.42;
+      }
+
+      function slipLines() {
+        if (state.mode === "free") return [];
+        if (state.thin) return ["手掛かりは薄い。異常があれば記録を"];
+        const lines = ["足元。湿っているはず"];
+        if (state.hinted || state.focused) lines.push("もう少し、手前");
+        return lines;
+      }
+
+      function serialLabel() {
+        return state.pageTitle.indexOf("火曜") === 0 ? "壁際までの足跡" : "玄関の足跡";
+      }
+
+      function replaced() {
+        return state.headline.trim() !== "" && state.headline.trim() !== PROVISIONAL;
+      }
+
+      function printedHeadline() {
+        return state.headline.trim() || PROVISIONAL;
+      }
+
+      function coverWeekday() {
+        if (state.printed || state.dow === "sun") return "日曜";
+        if (state.thin) return "木曜";
+        return "水曜";
+      }
+
+      function coverView() {
+        const shelf = state.printed
+          ? `<button type="button" class="quiet on-dark" data-go="shelf">これまでの号</button>`
+          : `<div class="quiet-slot"></div>`;
+        return `<div class="cover"><div class="board"><div class="label"><p class="label-day">${esc(coverWeekday())}</p><div class="label-center"><h1>オカルト新聞部</h1><p class="label-week">第1週</p></div><p class="label-thick">頁が、少し厚い</p></div><div class="signatures" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div><button type="button" class="primary on-cover" data-go="open">開く</button>${shelf}</div>`;
+      }
+
+      function todayView() {
+        const inner = `${inkLine("足元。湿っているはず")}`;
+        const foot = actions({ go: "to-field", label: "現場へ" }, { go: "close", label: "閉じる" });
+        return sheet(state.pageTitle, inner, foot, "left");
+      }
+
+      function thinView() {
+        const inner = inkLine("手掛かりは薄い。異常があれば記録を");
+        const foot = actions({ go: "to-field", label: "現場へ" }, { go: "close", label: "閉じる" });
+        return sheet("木曜・4日目", inner, foot, "left");
+      }
+
+      function pasteView() {
+        const kind = state.shotTrace ? "prints" : "floor";
+        const label = state.shotTrace ? serialLabel() : "床だけ";
+        let inner = photoBlock(label, kind) + pencilField(true);
+        if (state.shotTrace) inner += inkLine("近い。ページに残して");
+        return sheet(state.pageTitle, inner, actions({ go: "save", label: "この一文で残す" }));
+      }
+
+      function scoopView() {
+        const serial = state.saved || state.shotTrace
+          ? photoBlock(serialLabel(), "prints") + pencilField(true)
+          : photoBlock("", "empty") + pencilField(true);
+        return sheet(state.pageTitle, serial + scrapBlock(), actions({ go: "save", label: "この一文で残す" }));
+      }
+
+      function afterView() {
+        let inner = "";
+        if (state.shotTrace || state.photoKind === "floor") {
+          inner += photoBlock(state.shotTrace ? serialLabel() : "床だけ", state.shotTrace ? "prints" : "floor");
+        }
+        inner += pencilField(false);
+        if (state.shotTrace) inner += inkLine("近い。ページに残して");
+        if (state.hasScrap) inner += scrapBlock();
+        const free = state.freeLeft && !state.dayClosed && !state.thin;
+        const foot = (free ? actions({ go: "free", label: "自由取材を続ける" }) : "") +
+          `<button type="button" class="quiet" data-go="close">閉じる</button>`;
+        return sheet(state.pageTitle, inner, foot, "left");
+      }
+
+      function blankView() {
+        const inner = `<div class="stain" aria-hidden="true"></div>${pencilField(!state.dayClosed)}`;
+        return sheet(state.pageTitle, inner, actions({ go: "close-page", label: "ページを閉じる" }));
+      }
+
+      function weekView() {
+        const item = pastPages()[state.page] || pastPages()[0];
+        let inner = photoBlock(item.photo, "prints") + `<p class="pencil">${esc(item.pencil)}</p>` + inkLine(item.ink);
+        if (item.scrap) inner += scrapBlock();
+        return sheet(item.title, inner, "", "right");
+      }
+
+      function sundayView() {
+        const ghost = `<p class="ghost" id="ghost"${replaced() ? "" : " hidden"}>${esc(PROVISIONAL)}</p>`;
+        const headline = state.editing
+          ? `<input id="headline" class="headline-input" maxlength="42" value="${esc(state.headline)}" aria-label="見出し" autocomplete="off" enterkeyhint="done">`
+          : `<p class="${replaced() ? "headline" : "ink headline"}">${esc(state.headline)}</p>`;
+        const leads = ["月", "火", "水"].map((day, index) => {
+          const pressed = state.lead === index ? "true" : "false";
+          return `<button type="button" data-go="lead" data-lead="${index}" aria-pressed="${pressed}">${day}</button>`;
+        }).join("");
+        const inner = `${ghost}${headline}${photoBlock("リードにする写真", "prints")}<div class="leads" role="group" aria-label="リード写真">${leads}</div><p class="sum">月、指は四本。火、壁際まで。木は痕跡なし。金、向きが外へ変わった。</p><div class="short"><p class="kicker">短報</p><p class="pencil">本棚の人型。関係は不明</p></div>`;
+        let foot = actions({ go: "print", label: "この号を刷る" }, { go: "rewrite", label: "見出しを書き直す" });
+        if (state.rare) foot += `<button type="button" class="quiet" data-go="extra">号外として一面へ</button>`;
+        return sheet("日曜", inner, foot);
+      }
+
+      function extraView() {
+        const inner = `<p class="kicker">一面</p>${photoBlock("本棚の人型", "figure")}<input id="scoop-headline" class="pencil-input" maxlength="42" value="${esc(state.scoopHeadline)}" placeholder="見出しは、ここで付ける" aria-label="号外の見出し" autocomplete="off"><div class="short"><p class="kicker">中面へ回す連載</p><p class="sum">${esc(printedHeadline())}</p></div>`;
+        const foot = actions({ go: "print-extra", label: "この組みで刷る" }, { go: "back-front", label: "一面を戻す" });
+        return sheet("号外", inner, foot);
+      }
+
+      function issueView() {
+        const hideHome = state.issueFrom === "shelf" && state.shelfEntry === "cover";
+        const leadName = ["月曜の足跡", "壁際までの足跡", "玄関の足跡"][state.lead] || "玄関の足跡";
+        let story;
+        if (state.front === "scoop") {
+          story = `<p class="kicker">一面</p><h2 class="headline">${esc(state.scoopHeadline.trim() || "未分類")}</h2>${photoBlock("本棚の人型", "figure")}<div class="short"><p class="kicker">中面</p><h2 class="headline">${esc(printedHeadline())}</h2><p class="body">月曜、足跡が三つ。火曜は同じ歩幅。木曜は痕跡なし。金曜、向きが外へ変わった。</p></div>`;
+        } else {
+          story = `<h2 class="headline">${esc(printedHeadline())}</h2>${photoBlock(leadName, "prints")}<p class="body">月曜、足跡が三つ。火曜は同じ歩幅。木曜は痕跡なし。金曜、向きが外へ変わった。</p><div class="short"><p class="kicker">短報</p><p class="body">本棚の人型。関係は不明。</p></div>`;
+        }
+        const home = hideHome ? "" : `<button type="button" class="quiet" data-go="home">手帳に戻る</button>`;
+        return `<div class="sheet news"><div class="mast"><b>オカルト新聞部</b><span>第1号　月–日</span></div><div class="rule"></div><div class="paper">${story}</div><button type="button" class="quiet" data-go="shelf">これまでの号</button>${home}</div>`;
+      }
+
+      function shelfView() {
+        const headline = state.front === "scoop"
+          ? (state.scoopHeadline.trim() || "未分類")
+          : printedHeadline();
+        return sheet(state.pageTitle || "第2週", `<p class="kicker">これまでの号</p><button type="button" class="shelf-row" data-go="open-issue"><small>第1号　月–日</small><strong>${esc(headline)}</strong></button>`, `<button type="button" class="quiet" data-go="back">戻る</button>`);
+      }
+
+      function fieldView() {
+        const showPrints = state.mode === "serial" && !state.thin;
+        const showFigure = state.mode === "free" || state.thin;
+        const lines = slipLines().map(inkLine).join("");
+        const place = state.mode === "free"
+          ? `<button type="button" class="place" data-go="close-camera">${esc(state.pageTitle)}</button>`
+          : `<p class="place">${esc(state.pageTitle)}</p>`;
+        return `<div class="view${state.focused ? " is-focus" : ""}">
+          <div class="world" style="--x:${state.lookX};--y:${state.lookY}">
+            <div class="wall"><div class="window"></div><div class="door"></div>${showFigure ? `<div class="bookcase" aria-hidden="true"><i></i><i></i><i></i></div><div class="figure${figureInFrame() ? " is-in" : ""}" aria-hidden="true"><span></span></div>` : ""}</div>
+            <div class="floor">${showPrints ? printsSvg() : ""}</div>
+          </div>
+          <div class="brackets" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          ${place}
+          <div class="slip">${lines}</div>
+          <button type="button" class="shutter" data-go="shutter" aria-label="シャッター"></button>
+          <button type="button" class="end-day" data-go="end">今日はここまで</button>
+          <div class="flash"></div>
+        </div>`;
+      }
+
+      function viewHtml() {
+        switch (state.screen) {
+          case "cover": return coverView();
+          case "today": return todayView();
+          case "thin": return thinView();
+          case "paste": return pasteView();
+          case "scoop": return scoopView();
+          case "after": return afterView();
+          case "blank": return blankView();
+          case "week": return weekView();
+          case "sunday": return sundayView();
+          case "extra": return extraView();
+          case "issue": return issueView();
+          case "shelf": return shelfView();
+          case "field": return fieldView();
+          default: return coverView();
+        }
+      }
+
+      function updateLook() {
+        const world = screenEl.querySelector(".world");
+        if (!world) return;
+        world.style.setProperty("--x", String(state.lookX));
+        world.style.setProperty("--y", String(state.lookY));
+        const focus = state.mode === "serial" && !state.thin && traceInFrame();
+        const was = state.focused;
+        state.focused = focus;
+        if (focus) state.hinted = true;
+        const view = screenEl.querySelector(".view");
+        if (view) view.classList.toggle("is-focus", focus);
+        const figure = screenEl.querySelector(".figure");
+        if (figure) figure.classList.toggle("is-in", figureInFrame());
+        if (focus && !was) {
+          const slip = screenEl.querySelector(".slip");
+          if (slip) slip.innerHTML = slipLines().map(inkLine).join("");
+          markRail();
+        }
+      }
+
+      function armHint() {
+        clearHint();
+        if (state.mode !== "serial" || state.thin || state.hinted) return;
+        hintTimer = setTimeout(() => {
+          hintTimer = 0;
+          if (state.screen !== "field" || state.mode !== "serial" || state.thin) return;
+          state.hinted = true;
+          const live = document.getElementById("live");
+          if (live) live.textContent = "もう少し、手前";
+          render();
+        }, 3600);
+      }
+
+      function render(options) {
+        screenEl.className = "screen" + (state.screen === "field" ? " is-field" : "");
+        screenEl.innerHTML = viewHtml();
+        markRail();
+        updateLook();
+        if (state.editing) {
+          const input = screenEl.querySelector("#headline");
+          if (input) input.focus();
+        }
+        if (options && options.arm) armHint();
+      }
+
+      function openBook() {
+        clearHint();
+        if (state.printed) {
+          state.screen = "issue";
+          state.issueFrom = "print";
+          return;
+        }
+        if (state.dow === "sun") {
+          state.screen = "sunday";
+          state.pageTitle = "日曜";
+          return;
+        }
+        state.page = todayIndex();
+        state.screen = todayScreen();
+      }
+
+      function enterField(mode) {
+        clearHint();
+        state.mode = mode;
+        state.screen = "field";
+        state.lookX = mode === "free" ? 0.22 : 0;
+        state.lookY = 0.16;
+        state.focused = false;
+        state.hinted = false;
+      }
+
+      function readPencil() {
+        const input = screenEl.querySelector("#pencil");
+        if (input) state.pencil = input.value;
+      }
+
+      function olderPage() {
+        if (["today", "thin", "after", "blank", "week"].indexOf(state.screen) === -1) return;
+        if (state.page <= 0) return;
+        state.page -= 1;
+        state.screen = "week";
+        render();
+      }
+
+      function newerPage() {
+        if (state.screen !== "week") return;
+        state.page += 1;
+        if (state.page >= todayIndex()) {
+          state.page = todayIndex();
+          state.screen = todayScreen();
+        }
+        render();
+      }
+
+      function takePhoto() {
+        state.taking = false;
+        clearHint();
+        const figure = (state.mode === "free" || state.thin) && figureInFrame();
+        const trace = state.mode === "serial" && !state.thin && (state.focused || traceInFrame());
+        if (figure && trace) {
+          state.shotTrace = true;
+          state.photoKind = "trace";
+          state.hasScrap = true;
+          state.screen = "scoop";
+        } else if (figure) {
+          state.hasScrap = true;
+          state.screen = "scoop";
+        } else if (state.mode === "serial" && !state.thin) {
+          state.shotTrace = trace;
+          state.photoKind = trace ? "trace" : "floor";
+          state.screen = "paste";
+        } else {
+          state.shotTrace = false;
+          state.photoKind = "floor";
+          state.screen = "paste";
+        }
+        render();
+      }
+
+      function openShelf() {
+        if (!state.printed && state.screen !== "issue") return;
+        if (!state.printed) state.printed = true;
+        const from = state.screen;
+        if (from === "cover" || from === "sunday") state.shelfEntry = from;
+        else if (from === "issue" && !(state.issueFrom === "shelf" && (state.shelfEntry === "cover" || state.shelfEntry === "sunday"))) {
+          state.shelfEntry = "issue";
+        }
+        state.screen = "shelf";
+        if (!state.pageTitle || state.pageTitle.indexOf("第") !== 0) state.pageTitle = "第1週";
+      }
+
+      function action(name, el) {
+        switch (name) {
+          case "open":
+            openBook();
+            render();
+            break;
+          case "close":
+            clearHint();
+            state.screen = "cover";
+            render();
+            break;
+          case "to-field":
+            enterField("serial");
+            render({ arm: !state.thin });
+            break;
+          case "free":
+            enterField("free");
+            render();
+            break;
+          case "close-camera":
+            if (state.mode !== "free") break;
+            state.screen = "after";
+            render();
+            break;
+          case "shutter":
+            if (state.taking) break;
+            state.taking = true;
+            screenEl.querySelector(".flash")?.classList.add("on");
+            setTimeout(takePhoto, 150);
+            break;
+          case "end":
+            clearHint();
+            if (!state.saved && !state.hasScrap) {
+              state.freeLeft = false;
+              state.screen = "blank";
+              if (!state.pencil) state.pencil = "";
+              render();
+              break;
+            }
+            state.dayClosed = true;
+            state.freeLeft = false;
+            if (state.mode === "free" && !state.hasScrap) state.hasScrap = false;
+            state.screen = "after";
+            render();
+            break;
+          case "save":
+            readPencil();
+            state.saved = true;
+            if (state.thin) {
+              state.dayClosed = true;
+              state.freeLeft = false;
+            }
+            state.screen = "after";
+            render();
+            break;
+          case "close-page":
+            readPencil();
+            state.dayClosed = true;
+            state.freeLeft = false;
+            state.screen = "cover";
+            render();
+            break;
+          case "lead":
+            state.lead = Number(el.dataset.lead);
+            render();
+            break;
+          case "rewrite":
+            state.editing = !state.editing;
+            render();
+            break;
+          case "print": {
+            const headline = screenEl.querySelector("#headline");
+            if (headline) state.headline = headline.value;
+            state.editing = false;
+            state.printed = true;
+            state.front = "serial";
+            state.issueFrom = "print";
+            state.dow = "sun";
+            state.screen = "issue";
+            render();
+            break;
+          }
+          case "extra":
+            if (!state.rare) break;
+            state.screen = "extra";
+            render();
+            break;
+          case "back-front":
+            state.screen = "sunday";
+            render();
+            break;
+          case "print-extra": {
+            const scoop = screenEl.querySelector("#scoop-headline");
+            if (scoop) state.scoopHeadline = scoop.value;
+            state.printed = true;
+            state.front = "scoop";
+            state.issueFrom = "print";
+            state.dow = "sun";
+            state.screen = "issue";
+            render();
+            break;
+          }
+          case "shelf":
+            openShelf();
+            render();
+            break;
+          case "open-issue":
+            state.issueFrom = "shelf";
+            state.screen = "issue";
+            render();
+            break;
+          case "back":
+            state.screen = state.shelfEntry || "cover";
+            render();
+            break;
+          case "home":
+            state.screen = "cover";
+            render();
+            break;
+          default:
+            break;
+        }
+      }
+
+      function showSample(id) {
+        clearHint();
+        state = baseState();
+        state.screen = id;
+        if (id === "today") state.page = 2;
+        if (id === "thin") {
+          state.thin = true;
+          state.page = 3;
+          state.pageTitle = "木曜・4日目";
+        }
+        if (id === "blank") {
+          state.thin = true;
+          state.page = 3;
+          state.pageTitle = "木曜・4日目";
+          state.pencil = "異常なし。窓だけ冷たい";
+          state.dayClosed = true;
+          state.freeLeft = false;
+        }
+        if (id === "field") state.mode = "serial";
+        if (id === "fieldHint") {
+          state.screen = "field";
+          state.mode = "serial";
+          state.hinted = true;
+        }
+        if (id === "focus") {
+          state.screen = "field";
+          state.mode = "serial";
+          state.hinted = true;
+          state.focused = true;
+          state.lookY = 0.92;
+        }
+        if (id === "fieldFree") {
+          state.screen = "field";
+          state.mode = "free";
+          state.lookX = 0.28;
+          state.saved = true;
+          state.shotTrace = true;
+          state.pencil = "指は四本。水がまだ乾いていない";
+        }
+        if (id === "paste") {
+          state.shotTrace = true;
+          state.photoKind = "trace";
+          state.pencil = "指は四本。水がまだ乾いていない";
+        }
+        if (id === "scoop") {
+          state.pageTitle = "火曜・2日目";
+          state.shotTrace = true;
+          state.hasScrap = true;
+          state.pencil = "同じ歩幅のまま、壁際まで続いていた";
+        }
+        if (id === "after") {
+          state.saved = true;
+          state.shotTrace = true;
+          state.photoKind = "trace";
+          state.pencil = "指は四本。水がまだ乾いていない";
+          state.freeLeft = true;
+        }
+        if (id === "week") state.page = 1;
+        if (id === "sunday" || id === "extra") {
+          state.dow = "sun";
+          state.hasScrap = true;
+          state.rare = true;
+        }
+        if (id === "issue") {
+          state.printed = true;
+          state.hasScrap = true;
+          state.headline = "指が四本の足跡が、玄関から外まで続いていた";
+          state.front = "serial";
+          state.issueFrom = "print";
+          state.lead = 2;
+          state.dow = "sun";
+        }
+        if (id === "shelf") {
+          state.printed = true;
+          state.hasScrap = true;
+          state.headline = "指が四本の足跡が、玄関から外まで続いていた";
+          state.shelfEntry = "cover";
+          state.pageTitle = "第2週";
+          state.dow = "sun";
+        }
+        render({ arm: id === "field" });
+      }
+
+      phone.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-go]");
+        if (!button || !phone.contains(button)) return;
+        action(button.dataset.go, button);
+      });
+
+      phone.addEventListener("input", (event) => {
+        if (event.target.id === "pencil") state.pencil = event.target.value;
+        if (event.target.id === "scoop-headline") state.scoopHeadline = event.target.value;
+        if (event.target.id === "headline") {
+          state.headline = event.target.value;
+          const ghost = document.getElementById("ghost");
+          if (ghost) ghost.hidden = event.target.value.trim() === "" || event.target.value.trim() === PROVISIONAL;
+        }
+      });
+
+      phone.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && event.target.id === "headline") {
+          state.editing = false;
+          render();
+        }
+      });
+
+      phone.addEventListener("pointerdown", (event) => {
+        if (event.target.closest("button, input, textarea")) return;
+        const look = event.target.closest(".view");
+        const paper = event.target.closest(".paper");
+        if (!look && !paper) return;
+        gesture = {
+          type: look ? "look" : "page",
+          x: event.clientX,
+          y: event.clientY,
+          ox: event.clientX,
+          oy: event.clientY,
+          id: event.pointerId,
+        };
+        try { phone.setPointerCapture(event.pointerId); } catch (err) { /* 合成イベントでは捕捉できない */ }
+      });
+
+      phone.addEventListener("pointermove", (event) => {
+        if (!gesture || gesture.id !== event.pointerId || gesture.type !== "look") return;
+        const dx = event.clientX - gesture.x;
+        const dy = event.clientY - gesture.y;
+        gesture.x = event.clientX;
+        gesture.y = event.clientY;
+        state.lookX = Math.max(-1, Math.min(1, state.lookX - dx / 220));
+        state.lookY = Math.max(0, Math.min(1, state.lookY - dy / 240));
+        updateLook();
+      });
+
+      phone.addEventListener("pointerup", (event) => {
+        if (!gesture || gesture.id !== event.pointerId) return;
+        const current = gesture;
+        gesture = null;
+        const dx = event.clientX - current.ox;
+        const dy = event.clientY - current.oy;
+        if (current.type === "page") {
+          if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy)) return;
+          if (dx > 0) olderPage();
+          else newerPage();
+          return;
+        }
+        if (state.mode === "free" && dy > 110 && dy > Math.abs(dx)) {
+          state.screen = "after";
+          render();
+          return;
+        }
+        if (state.focused || state.hinted) markRail();
+      });
+
+      phone.addEventListener("pointercancel", () => { gesture = null; });
+
+      document.getElementById("rail").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-screen]");
+        if (!button) return;
+        showSample(button.dataset.screen);
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.target.matches("input, textarea")) return;
+        if (event.key === "ArrowRight") olderPage();
+        if (event.key === "ArrowLeft") newerPage();
+      });
+
+      render();
+    }());
+  </script>
+</body>
+</html>
