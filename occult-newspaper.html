@@ -122,6 +122,7 @@
     }
 
     .cover {
+      position: relative;
       height: 100%;
       display: flex;
       flex-direction: column;
@@ -131,13 +132,26 @@
       color: #f3ecdf;
       padding-top: 22px;
     }
+    .cover-hit {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      margin: 0;
+      min-height: 0;
+      border: 0;
+      background: transparent;
+    }
     .board {
+      position: relative;
+      z-index: 1;
       flex: 1;
       display: flex;
       align-items: stretch;
       padding: 18px 18px 8px 22px;
       min-height: 0;
+      pointer-events: none;
     }
+    .cover .quiet { position: relative; z-index: 2; }
     .label {
       flex: 1;
       border: 1px solid rgba(243, 236, 223, 0.45);
@@ -363,10 +377,6 @@
       color: #f4efe6;
       letter-spacing: 0.12em;
     }
-    .primary.on-cover {
-      background: #f3ecdf;
-      color: #241f1c;
-    }
     .primary:active { transform: translateY(1px); }
     .quiet {
       display: block;
@@ -377,7 +387,6 @@
       font-size: 13px;
     }
     .quiet.on-dark { color: #d7cec2; }
-    .quiet-slot { height: 40px; }
 
     .news { background: #f7f4ee; }
     .news .mast {
@@ -807,7 +816,7 @@
 
       function actions(primary, quiet, dark) {
         const main = primary
-          ? `<button type="button" class="primary${dark ? " on-cover" : ""}" data-go="${primary.go}">${esc(primary.label)}</button>`
+          ? `<button type="button" class="primary" data-go="${primary.go}">${esc(primary.label)}</button>`
           : "";
         const sub = quiet
           ? `<button type="button" class="quiet${dark ? " on-dark" : ""}" data-go="${quiet.go}">${esc(quiet.label)}</button>`
@@ -856,8 +865,8 @@
       function coverView() {
         const shelf = state.printed
           ? `<button type="button" class="quiet on-dark" data-go="shelf">これまでの号</button>`
-          : `<div class="quiet-slot"></div>`;
-        return `<div class="cover"><div class="board"><div class="label"><p class="label-day">${esc(coverWeekday())}</p><div class="label-center"><h1>オカルト新聞部</h1><p class="label-week">第1週</p></div><p class="label-thick">頁が、少し厚い</p></div><div class="signatures" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div><button type="button" class="primary on-cover" data-go="open">開く</button>${shelf}</div>`;
+          : "";
+        return `<div class="cover"><button type="button" class="cover-hit" data-go="open" aria-label="開く"></button><div class="board"><div class="label"><p class="label-day">${esc(coverWeekday())}</p><div class="label-center"><h1>オカルト新聞部</h1><p class="label-week">第1週</p></div><p class="label-thick">頁が、少し厚い</p></div><div class="signatures" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>${shelf}</div>`;
       }
 
       function todayView() {
