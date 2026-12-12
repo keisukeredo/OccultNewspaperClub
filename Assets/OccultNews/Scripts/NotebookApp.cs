@@ -273,10 +273,15 @@ namespace OccultNews
         {
             var cover = Panel(screenRoot, "Cover", Cloth);
             Stretch(cover, 0, 0, 0, 0);
+            var open = cover.gameObject.AddComponent<Button>();
+            open.targetGraphic = cover.GetComponent<Image>();
+            open.transition = Selectable.Transition.None;
+            open.onClick.AddListener(OpenBook);
             var board = new GameObject("Board", typeof(RectTransform)).GetComponent<RectTransform>();
             board.SetParent(cover, false);
-            Stretch(board, 22, 18, 28, 110);
+            Stretch(board, 22, 18, 28, state.Printed ? 52 : 22);
             var label = Panel(board, "Label", Cream);
+            label.GetComponent<Image>().raycastTarget = false;
             label.anchorMin = Vector2.zero;
             label.anchorMax = Vector2.one;
             label.offsetMin = Vector2.zero;
@@ -310,9 +315,9 @@ namespace OccultNews
                 stripe.anchorMax = new Vector2(1, 1);
                 stripe.pivot = new Vector2(1, 0.5f);
                 stripe.sizeDelta = new Vector2(4, 0);
+                stripe.GetComponent<Image>().raycastTarget = false;
                 stripe.anchoredPosition = new Vector2(-i * 6, 0);
             }
-            BottomButton(cover, "開く", OpenBook, Cream, Pencil, 52);
             if (state.Printed) QuietButton(cover, "これまでの号", OpenShelf, new Color(0.84f, 0.81f, 0.76f), 8);
         }
 
@@ -1161,17 +1166,6 @@ namespace OccultNews
             v.pivot = new Vector2(left ? 0 : 1, 0.5f);
             v.sizeDelta = new Vector2(2, 0);
             v.anchoredPosition = Vector2.zero;
-        }
-
-        void BottomButton(RectTransform parent, string label, System.Action action, Color bg, Color fg, float bottom)
-        {
-            var button = ButtonOf(parent, label, action, bg, fg, mincho, 16);
-            var rt = button.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0, 0);
-            rt.anchorMax = new Vector2(1, 0);
-            rt.pivot = new Vector2(0.5f, 0);
-            rt.sizeDelta = new Vector2(-36, 46);
-            rt.anchoredPosition = new Vector2(0, bottom);
         }
 
         RectTransform QuietButton(RectTransform parent, string label, System.Action action, Color color, float bottom)
