@@ -19,6 +19,16 @@ namespace OccultNews
         Field
     }
 
+    public sealed class BackIssue
+    {
+        public string Number;
+        public string Span;
+        public string Headline;
+        public string Photo;
+        public string Body;
+        public string Brief;
+    }
+
     public sealed class PageNote
     {
         public string Title;
@@ -30,6 +40,28 @@ namespace OccultNews
 
     public sealed class NotebookState
     {
+        public static readonly BackIssue[] Archive =
+        {
+            new BackIssue
+            {
+                Number = "第2号",
+                Span = "先週　月–日",
+                Headline = "窓の下だけが、朝まで乾かなかった",
+                Photo = "窓際の足跡",
+                Body = "月曜、窓の下が湿っている。火曜、足跡は窓枠で止まった。水曜は痕跡なし。土曜、指はやはり四本。",
+                Brief = "棚の奥に、人の形。関係は不明。"
+            },
+            new BackIssue
+            {
+                Number = "第1号",
+                Span = "先々週　月–日",
+                Headline = "指が四本の足跡が、玄関から外まで続いていた",
+                Photo = "玄関の足跡",
+                Body = "月曜、足跡が三つ。火曜は同じ歩幅。木曜は痕跡なし。金曜、向きが外へ変わった。",
+                Brief = "本棚の人型。関係は不明。"
+            }
+        };
+
         public const string Provisional = "四本指の通行人、わが家を横断";
 
         public NotebookScreen Screen = NotebookScreen.Cover;
@@ -52,6 +84,7 @@ namespace OccultNews
         public float LookY = 0.16f;
         public string ShelfEntry = "cover";
         public string IssueFrom = "print";
+        public int Reading = -1;
         public bool Sunday;
         public bool Rare = true;
         public int Lead;
@@ -283,6 +316,7 @@ namespace OccultNews
             LookY = other.LookY;
             ShelfEntry = other.ShelfEntry;
             IssueFrom = other.IssueFrom;
+            Reading = other.Reading;
             Sunday = other.Sunday;
             Rare = other.Rare;
             Lead = other.Lead;

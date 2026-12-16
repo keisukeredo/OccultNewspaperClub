@@ -121,22 +121,90 @@
       touch-action: none;
     }
 
-    .cover {
+    .desk {
       height: 100%;
       display: flex;
       flex-direction: column;
-      background:
-        radial-gradient(rgba(255, 255, 255, 0.04) 0.6px, transparent 0.6px) 0 0 / 3px 3px,
-        var(--cloth);
-      color: #f3ecdf;
-      padding-top: 22px;
+      background: #161513;
     }
-    .board {
+    .desk-wall {
+      position: relative;
+      flex: 0 0 36%;
+    }
+    .desk-window {
+      position: absolute;
+      top: 22%;
+      right: 16%;
+      width: 58px;
+      height: 76px;
+      background:
+        linear-gradient(#161513, #161513) center / 2px 100% no-repeat,
+        linear-gradient(#161513, #161513) center / 100% 2px no-repeat,
+        #9eb4c4;
+      border: 7px solid #241f1c;
+    }
+    .desk-top {
       flex: 1;
       display: flex;
-      align-items: stretch;
-      padding: 18px 18px 8px 22px;
+      align-items: flex-end;
+      gap: 14px;
+      padding: 22px 16px 20px;
+      background:
+        linear-gradient(#3a322b, #3a322b) top / 100% 10px no-repeat,
+        repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 22px),
+        linear-gradient(#6a5d50, #4a4036 78%);
+    }
+    .desk-book, .desk-case {
+      margin: 0;
+      padding: 0;
+      border: 0;
       min-height: 0;
+      text-align: left;
+    }
+    .desk-book {
+      flex: 1.35;
+      height: 82%;
+      display: flex;
+      background:
+        radial-gradient(rgba(255, 255, 255, 0.05) 0.6px, transparent 0.6px) 0 0 / 3px 3px,
+        var(--cloth);
+      color: #f3ecdf;
+    }
+    .desk-book .label {
+      margin: 12px 0 12px 12px;
+    }
+    .desk-book .label h1 { font-size: 18px; letter-spacing: 0.12em; }
+    .desk-book .signatures { margin: 12px 8px 12px 6px; }
+    .desk-case {
+      flex: 0.72;
+      height: 74%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 8px 8px;
+      background: #241c16;
+      border: 1px solid rgba(243, 236, 223, 0.35);
+      color: #d7cec2;
+    }
+    .desk-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 24%;
+      border-bottom: 2px solid rgba(243, 236, 223, 0.55);
+    }
+    .desk-row i {
+      display: block;
+      width: 11px;
+      height: 78%;
+      background: #f3ecdf;
+    }
+    .desk-row i:nth-child(2) { background: #1a3358; height: 86%; }
+    .desk-row i:nth-child(3) { background: #5c564e; height: 70%; }
+    .desk-case small {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #d7cec2;
     }
     .label {
       flex: 1;
@@ -363,10 +431,6 @@
       color: #f4efe6;
       letter-spacing: 0.12em;
     }
-    .primary.on-cover {
-      background: #f3ecdf;
-      color: #241f1c;
-    }
     .primary:active { transform: translateY(1px); }
     .quiet {
       display: block;
@@ -377,7 +441,6 @@
       font-size: 13px;
     }
     .quiet.on-dark { color: #d7cec2; }
-    .quiet-slot { height: 40px; }
 
     .news { background: #f7f4ee; }
     .news .mast {
@@ -649,6 +712,28 @@
   <script>
     (function () {
       const PROVISIONAL = "四本指の通行人、わが家を横断";
+      const BACK_ISSUES = [
+        {
+          id: "2",
+          no: "第2号",
+          span: "先週　月–日",
+          headline: "窓の下だけが、朝まで乾かなかった",
+          photo: "窓際の足跡",
+          kind: "prints",
+          body: "月曜、窓の下が湿っている。火曜、足跡は窓枠で止まった。水曜は痕跡なし。土曜、指はやはり四本。",
+          brief: "棚の奥に、人の形。関係は不明。",
+        },
+        {
+          id: "1",
+          no: "第1号",
+          span: "先々週　月–日",
+          headline: "指が四本の足跡が、玄関から外まで続いていた",
+          photo: "玄関の足跡",
+          kind: "prints",
+          body: "月曜、足跡が三つ。火曜は同じ歩幅。木曜は痕跡なし。金曜、向きが外へ変わった。",
+          brief: "本棚の人型。関係は不明。",
+        },
+      ];
       const phone = document.getElementById("phone");
       const screenEl = document.getElementById("screen");
       let hintTimer = 0;
@@ -661,6 +746,7 @@
           front: "serial",
           headline: PROVISIONAL,
           scoopHeadline: "",
+          reading: "live",
           pencil: "",
           photoKind: "trace",
           shotTrace: false,
@@ -807,7 +893,7 @@
 
       function actions(primary, quiet, dark) {
         const main = primary
-          ? `<button type="button" class="primary${dark ? " on-cover" : ""}" data-go="${primary.go}">${esc(primary.label)}</button>`
+          ? `<button type="button" class="primary" data-go="${primary.go}">${esc(primary.label)}</button>`
           : "";
         const sub = quiet
           ? `<button type="button" class="quiet${dark ? " on-dark" : ""}" data-go="${quiet.go}">${esc(quiet.label)}</button>`
@@ -854,10 +940,40 @@
       }
 
       function coverView() {
-        const shelf = state.printed
-          ? `<button type="button" class="quiet on-dark" data-go="shelf">これまでの号</button>`
-          : `<div class="quiet-slot"></div>`;
-        return `<div class="cover"><div class="board"><div class="label"><p class="label-day">${esc(coverWeekday())}</p><div class="label-center"><h1>オカルト新聞部</h1><p class="label-week">第1週</p></div><p class="label-thick">頁が、少し厚い</p></div><div class="signatures" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div><button type="button" class="primary on-cover" data-go="open">開く</button>${shelf}</div>`;
+        const spines = `<span class="desk-row" aria-hidden="true"><i></i><i></i><i></i></span>`;
+        return `<div class="desk"><div class="desk-wall" aria-hidden="true"><div class="desk-window"></div></div><div class="desk-top"><button type="button" class="desk-book" data-go="open" aria-label="手帳を開く"><span class="label"><span class="label-day">${esc(coverWeekday())}</span><span class="label-center"><h1>オカルト新聞部</h1><span class="label-week">第3週</span></span><span class="label-thick">頁が、少し厚い</span></span><span class="signatures" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button><button type="button" class="desk-case" data-go="shelf" aria-label="これまでの号">${spines}${spines}${spines}<small>これまでの号</small></button></div></div>`;
+      }
+
+      function liveIssue() {
+        const names = ["月曜の足跡", "壁際までの足跡", "玄関の足跡"];
+        if (state.front === "scoop") {
+          return {
+            id: "live",
+            no: "第3号",
+            span: "今週　月–日",
+            headline: state.scoopHeadline.trim() || "未分類",
+            photo: "本棚の人型",
+            kind: "figure",
+            body: "月曜、足跡が三つ。火曜は同じ歩幅。木曜は痕跡なし。金曜、向きが外へ変わった。",
+            brief: printedHeadline(),
+            scoop: true,
+          };
+        }
+        return {
+          id: "live",
+          no: "第3号",
+          span: "今週　月–日",
+          headline: printedHeadline(),
+          photo: names[state.lead] || "玄関の足跡",
+          kind: "prints",
+          body: "月曜、足跡が三つ。火曜は同じ歩幅。木曜は痕跡なし。金曜、向きが外へ変わった。",
+          brief: "本棚の人型。関係は不明。",
+          scoop: false,
+        };
+      }
+
+      function shownIssue() {
+        return BACK_ISSUES.find((item) => item.id === state.reading) || liveIssue();
       }
 
       function todayView() {
@@ -935,23 +1051,25 @@
       }
 
       function issueView() {
+        const item = shownIssue();
         const hideHome = state.issueFrom === "shelf" && state.shelfEntry === "cover";
-        const leadName = ["月曜の足跡", "壁際までの足跡", "玄関の足跡"][state.lead] || "玄関の足跡";
-        let story;
-        if (state.front === "scoop") {
-          story = `<p class="kicker">一面</p><h2 class="headline">${esc(state.scoopHeadline.trim() || "未分類")}</h2>${photoBlock("本棚の人型", "figure")}<div class="short"><p class="kicker">中面</p><h2 class="headline">${esc(printedHeadline())}</h2><p class="body">月曜、足跡が三つ。火曜は同じ歩幅。木曜は痕跡なし。金曜、向きが外へ変わった。</p></div>`;
-        } else {
-          story = `<h2 class="headline">${esc(printedHeadline())}</h2>${photoBlock(leadName, "prints")}<p class="body">月曜、足跡が三つ。火曜は同じ歩幅。木曜は痕跡なし。金曜、向きが外へ変わった。</p><div class="short"><p class="kicker">短報</p><p class="body">本棚の人型。関係は不明。</p></div>`;
-        }
+        const story = item.scoop
+          ? `<p class="kicker">一面</p><h2 class="headline">${esc(item.headline)}</h2>${photoBlock(item.photo, item.kind)}<div class="short"><p class="kicker">中面</p><h2 class="headline">${esc(item.brief)}</h2><p class="body">${esc(item.body)}</p></div>`
+          : `<h2 class="headline">${esc(item.headline)}</h2>${photoBlock(item.photo, item.kind)}<p class="body">${esc(item.body)}</p><div class="short"><p class="kicker">短報</p><p class="body">${esc(item.brief)}</p></div>`;
         const home = hideHome ? "" : `<button type="button" class="quiet" data-go="home">手帳に戻る</button>`;
-        return `<div class="sheet news"><div class="mast"><b>オカルト新聞部</b><span>第1号　月–日</span></div><div class="rule"></div><div class="paper">${story}</div><button type="button" class="quiet" data-go="shelf">これまでの号</button>${home}</div>`;
+        return `<div class="sheet news"><div class="mast"><b>オカルト新聞部</b><span>${esc(item.no)}　${esc(item.span)}</span></div><div class="rule"></div><div class="paper">${story}</div><button type="button" class="quiet" data-go="shelf">これまでの号</button>${home}</div>`;
       }
 
       function shelfView() {
-        const headline = state.front === "scoop"
-          ? (state.scoopHeadline.trim() || "未分類")
-          : printedHeadline();
-        return sheet(state.pageTitle || "第2週", `<p class="kicker">これまでの号</p><button type="button" class="shelf-row" data-go="open-issue"><small>第1号　月–日</small><strong>${esc(headline)}</strong></button>`, `<button type="button" class="quiet" data-go="back">戻る</button>`);
+        const rows = [];
+        if (state.printed) {
+          const live = liveIssue();
+          rows.push(`<button type="button" class="shelf-row" data-go="open-issue" data-issue="live"><small>${esc(live.no)}　${esc(live.span)}</small><strong>${esc(live.headline)}</strong></button>`);
+        }
+        BACK_ISSUES.forEach((item) => {
+          rows.push(`<button type="button" class="shelf-row" data-go="open-issue" data-issue="${esc(item.id)}"><small>${esc(item.no)}　${esc(item.span)}</small><strong>${esc(item.headline)}</strong></button>`);
+        });
+        return sheet("これまでの号", `<p class="kicker">バックナンバー</p>${rows.join("")}`, `<button type="button" class="quiet" data-go="back">戻る</button>`);
       }
 
       function fieldView() {
@@ -1042,6 +1160,7 @@
       function openBook() {
         clearHint();
         if (state.printed) {
+          state.reading = "live";
           state.screen = "issue";
           state.issueFrom = "print";
           return;
@@ -1114,8 +1233,6 @@
       }
 
       function openShelf() {
-        if (!state.printed && state.screen !== "issue") return;
-        if (!state.printed) state.printed = true;
         const from = state.screen;
         if (from === "cover" || from === "sunday") state.shelfEntry = from;
         else if (from === "issue" && !(state.issueFrom === "shelf" && (state.shelfEntry === "cover" || state.shelfEntry === "sunday"))) {
@@ -1201,6 +1318,7 @@
             state.editing = false;
             state.printed = true;
             state.front = "serial";
+            state.reading = "live";
             state.issueFrom = "print";
             state.dow = "sun";
             state.screen = "issue";
@@ -1221,6 +1339,7 @@
             if (scoop) state.scoopHeadline = scoop.value;
             state.printed = true;
             state.front = "scoop";
+            state.reading = "live";
             state.issueFrom = "print";
             state.dow = "sun";
             state.screen = "issue";
@@ -1232,6 +1351,7 @@
             render();
             break;
           case "open-issue":
+            state.reading = el && el.dataset.issue ? el.dataset.issue : "2";
             state.issueFrom = "shelf";
             state.screen = "issue";
             render();

@@ -271,49 +271,93 @@ namespace OccultNews
 
         void BuildCover()
         {
-            var cover = Panel(screenRoot, "Cover", Cloth);
-            Stretch(cover, 0, 0, 0, 0);
-            var board = new GameObject("Board", typeof(RectTransform)).GetComponent<RectTransform>();
-            board.SetParent(cover, false);
-            Stretch(board, 22, 18, 28, 110);
-            var label = Panel(board, "Label", Cream);
-            label.anchorMin = Vector2.zero;
-            label.anchorMax = Vector2.one;
-            label.offsetMin = Vector2.zero;
-            label.offsetMax = new Vector2(-34, 0);
-            var day = TextOf(label, state.CoverWeekday(), mincho, 16, Ink, FontStyle.Italic);
+            var scene = Panel(screenRoot, "Desk", new Color(0.086f, 0.082f, 0.075f, 1f));
+            Stretch(scene, 0, 0, 0, 0);
+            var window = Panel(scene, "Window", new Color(0.620f, 0.706f, 0.769f, 1f));
+            window.anchorMin = window.anchorMax = new Vector2(0.78f, 0.78f);
+            window.sizeDelta = new Vector2(52, 70);
+            var top = Panel(scene, "Top", new Color(0.416f, 0.365f, 0.314f, 1f));
+            top.anchorMin = Vector2.zero;
+            top.anchorMax = new Vector2(1f, 0.62f);
+            top.offsetMin = Vector2.zero;
+            top.offsetMax = Vector2.zero;
+            var book = Panel(top, "Notebook", Cloth);
+            book.anchorMin = new Vector2(0.05f, 0.08f);
+            book.anchorMax = new Vector2(0.64f, 0.9f);
+            book.offsetMin = book.offsetMax = Vector2.zero;
+            var open = book.gameObject.AddComponent<Button>();
+            open.targetGraphic = book.GetComponent<Image>();
+            open.transition = Selectable.Transition.None;
+            open.onClick.AddListener(OpenBook);
+            var label = Panel(book, "Label", Cream);
+            Stretch(label, 12, 28, 12, 12);
+            var day = TextOf(label, state.CoverWeekday(), mincho, 14, Ink, FontStyle.Italic);
             day.rectTransform.anchorMin = new Vector2(0, 1);
             day.rectTransform.anchorMax = new Vector2(1, 1);
             day.rectTransform.pivot = new Vector2(0, 1);
-            day.rectTransform.sizeDelta = new Vector2(-28, 28);
-            day.rectTransform.anchoredPosition = new Vector2(16, -16);
-            var title = TextOf(label, "オカルト新聞部", mincho, 26, Pencil);
+            day.rectTransform.sizeDelta = new Vector2(-20, 24);
+            day.rectTransform.anchoredPosition = new Vector2(12, -12);
+            var title = TextOf(label, "オカルト新聞部", mincho, 18, Pencil);
             title.alignment = TextAnchor.MiddleCenter;
             Stretch(title.rectTransform, 8, 8, 0, 0);
-            var week = TextOf(label, "第1週", mincho, 16, Ink, FontStyle.Italic);
+            var week = TextOf(label, "第3週", mincho, 14, Ink, FontStyle.Italic);
             week.alignment = TextAnchor.MiddleCenter;
             week.rectTransform.anchorMin = new Vector2(0, 0.5f);
             week.rectTransform.anchorMax = new Vector2(1, 0.5f);
-            week.rectTransform.sizeDelta = new Vector2(0, 24);
-            week.rectTransform.anchoredPosition = new Vector2(0, -28);
-            var thick = TextOf(label, "頁が、少し厚い", gothic, 12, Muted);
+            week.rectTransform.sizeDelta = new Vector2(0, 22);
+            week.rectTransform.anchoredPosition = new Vector2(0, -24);
+            var thick = TextOf(label, "頁が、少し厚い", gothic, 11, Muted);
             thick.alignment = TextAnchor.LowerRight;
             thick.rectTransform.anchorMin = new Vector2(0, 0);
             thick.rectTransform.anchorMax = new Vector2(1, 0);
             thick.rectTransform.pivot = new Vector2(1, 0);
-            thick.rectTransform.sizeDelta = new Vector2(-16, 24);
-            thick.rectTransform.anchoredPosition = new Vector2(-12, 14);
-            for (var i = 0; i < 5; i++)
+            thick.rectTransform.sizeDelta = new Vector2(-12, 20);
+            thick.rectTransform.anchoredPosition = new Vector2(-8, 10);
+            for (var i = 0; i < 4; i++)
             {
-                var stripe = Panel(board, "page", i % 2 == 0 ? new Color(0.937f, 0.902f, 0.839f) : new Color(0.851f, 0.796f, 0.702f));
+                var stripe = Panel(book, "page", i % 2 == 0 ? new Color(0.937f, 0.902f, 0.839f) : new Color(0.851f, 0.796f, 0.702f));
                 stripe.anchorMin = new Vector2(1, 0);
                 stripe.anchorMax = new Vector2(1, 1);
                 stripe.pivot = new Vector2(1, 0.5f);
-                stripe.sizeDelta = new Vector2(4, 0);
-                stripe.anchoredPosition = new Vector2(-i * 6, 0);
+                stripe.sizeDelta = new Vector2(4, -24);
+                stripe.anchoredPosition = new Vector2(-8 - i * 5, 0);
             }
-            BottomButton(cover, "開く", OpenBook, Cream, Pencil, 52);
-            if (state.Printed) QuietButton(cover, "これまでの号", OpenShelf, new Color(0.84f, 0.81f, 0.76f), 8);
+            var shelf = Panel(top, "Bookcase", new Color(0.141f, 0.110f, 0.086f, 1f));
+            shelf.anchorMin = new Vector2(0.68f, 0.14f);
+            shelf.anchorMax = new Vector2(0.95f, 0.86f);
+            shelf.offsetMin = shelf.offsetMax = Vector2.zero;
+            var shelfButton = shelf.gameObject.AddComponent<Button>();
+            shelfButton.targetGraphic = shelf.GetComponent<Image>();
+            shelfButton.transition = Selectable.Transition.None;
+            shelfButton.onClick.AddListener(OpenShelf);
+            for (var row = 0; row < 3; row++)
+            {
+                var line = Panel(shelf, "shelf", new Color(0.84f, 0.81f, 0.76f, 0.7f));
+                line.anchorMin = line.anchorMax = new Vector2(0.12f, 0.28f + row * 0.22f);
+                line.pivot = new Vector2(0, 0.5f);
+                line.sizeDelta = new Vector2(72, 2);
+                for (var bookIndex = 0; bookIndex < 3; bookIndex++)
+                {
+                    var spine = Panel(shelf, "spine", bookIndex == 1 ? Ink : bookIndex == 2 ? Muted : Cream);
+                    spine.anchorMin = spine.anchorMax = new Vector2(0.16f + bookIndex * 0.22f, 0.30f + row * 0.22f);
+                    spine.pivot = new Vector2(0.5f, 0);
+                    spine.sizeDelta = new Vector2(8, 28);
+                }
+            }
+            var caption = TextOf(shelf, "これまでの号", gothic, 11, new Color(0.84f, 0.81f, 0.76f, 1f));
+            caption.alignment = TextAnchor.LowerCenter;
+            caption.rectTransform.anchorMin = new Vector2(0, 0);
+            caption.rectTransform.anchorMax = new Vector2(1, 0);
+            caption.rectTransform.pivot = new Vector2(0.5f, 0);
+            caption.rectTransform.sizeDelta = new Vector2(-8, 18);
+            caption.rectTransform.anchoredPosition = new Vector2(0, 6);
+            foreach (var graphic in book.GetComponentsInChildren<Graphic>(true))
+                graphic.raycastTarget = graphic.gameObject == book.gameObject;
+            foreach (var graphic in shelf.GetComponentsInChildren<Graphic>(true))
+                graphic.raycastTarget = graphic.gameObject == shelf.gameObject;
+            scene.GetComponent<Image>().raycastTarget = false;
+            top.GetComponent<Image>().raycastTarget = false;
+            window.GetComponent<Image>().raycastTarget = false;
         }
 
         void BuildToday()
@@ -482,7 +526,10 @@ namespace OccultNews
             var mast = TextOf(sheet, "オカルト新聞部", mincho, 16, Pencil);
             mast.alignment = TextAnchor.MiddleCenter;
             Preferred(mast.gameObject, 24);
-            var date = TextOf(sheet, "第1号　月–日", gothic, 12, Muted);
+            var archive = state.Reading >= 0 && state.Reading < NotebookState.Archive.Length
+                ? NotebookState.Archive[state.Reading]
+                : null;
+            var date = TextOf(sheet, archive != null ? archive.Number + "　" + archive.Span : "第3号　今週　月–日", gothic, 12, Muted);
             date.alignment = TextAnchor.MiddleCenter;
             Preferred(date.gameObject, 18);
             var rule = Panel(sheet, "rule", Pencil);
@@ -498,7 +545,19 @@ namespace OccultNews
             var flex = body.gameObject.AddComponent<LayoutElement>();
             flex.flexibleHeight = 1;
             var names = new[] { "月曜の足跡", "壁際までの足跡", "玄関の足跡" };
-            if (state.FrontIsScoop)
+            if (archive != null)
+            {
+                var head = TextOf(body, archive.Headline, mincho, 20, Pencil);
+                Preferred(head.gameObject, 64);
+                Photo(body, archive.Photo, true);
+                var copy = TextOf(body, archive.Body, gothic, 14, Pencil);
+                Preferred(copy.gameObject, 72);
+                var kicker = TextOf(body, "短報", gothic, 11, Muted);
+                Preferred(kicker.gameObject, 16);
+                var shortLine = TextOf(body, archive.Brief, gothic, 14, Pencil);
+                Preferred(shortLine.gameObject, 24);
+            }
+            else if (state.FrontIsScoop)
             {
                 var kicker = TextOf(body, "一面", gothic, 11, Muted);
                 Preferred(kicker.gameObject, 16);
@@ -540,22 +599,35 @@ namespace OccultNews
 
         void BuildShelf()
         {
-            var title = state.PageTitle != null && state.PageTitle.StartsWith("第") ? state.PageTitle : "第1週";
-            Sheet(title, null, body =>
+            Sheet("これまでの号", null, body =>
             {
-                var kicker = TextOf(body, "これまでの号", gothic, 13, Muted);
+                var kicker = TextOf(body, "バックナンバー", gothic, 13, Muted);
                 Preferred(kicker.gameObject, 20);
-                var headline = state.FrontIsScoop
-                    ? (string.IsNullOrWhiteSpace(state.ScoopHeadline) ? "未分類" : state.ScoopHeadline.Trim())
-                    : state.PrintedHeadline();
-                var button = ButtonOf(body, "第1号　月–日\n" + headline, () =>
+                if (state.Printed)
                 {
-                    state.IssueFrom = "shelf";
-                    state.Screen = NotebookScreen.Issue;
-                    RequestRefresh();
-                }, new Color(0, 0, 0, 0), Pencil, mincho, 16);
-                button.GetComponentInChildren<Text>().alignment = TextAnchor.UpperLeft;
-                Preferred(button.gameObject, 72);
+                    var headline = state.FrontIsScoop
+                        ? (string.IsNullOrWhiteSpace(state.ScoopHeadline) ? "未分類" : state.ScoopHeadline.Trim())
+                        : state.PrintedHeadline();
+                    ShelfRow(body, "第3号　今週　月–日", headline, () =>
+                    {
+                        state.Reading = -1;
+                        state.IssueFrom = "shelf";
+                        state.Screen = NotebookScreen.Issue;
+                        RequestRefresh();
+                    });
+                }
+                for (var i = 0; i < NotebookState.Archive.Length; i++)
+                {
+                    var index = i;
+                    var issue = NotebookState.Archive[i];
+                    ShelfRow(body, issue.Number + "　" + issue.Span, issue.Headline, () =>
+                    {
+                        state.Reading = index;
+                        state.IssueFrom = "shelf";
+                        state.Screen = NotebookScreen.Issue;
+                        RequestRefresh();
+                    });
+                }
             }, null, null, "戻る", () =>
             {
                 state.Screen = state.ShelfEntry == "issue" ? NotebookScreen.Issue :
@@ -792,6 +864,7 @@ namespace OccultNews
             StopHint();
             if (state.Printed)
             {
+                state.Reading = -1;
                 state.Screen = NotebookScreen.Issue;
                 state.IssueFrom = "print";
             }
@@ -919,6 +992,7 @@ namespace OccultNews
             state.Editing = false;
             state.Printed = true;
             state.FrontIsScoop = false;
+            state.Reading = -1;
             state.IssueFrom = "print";
             state.Sunday = true;
             state.Screen = NotebookScreen.Issue;
@@ -929,6 +1003,7 @@ namespace OccultNews
         {
             state.Printed = true;
             state.FrontIsScoop = true;
+            state.Reading = -1;
             state.IssueFrom = "print";
             state.Sunday = true;
             state.Screen = NotebookScreen.Issue;
@@ -948,10 +1023,15 @@ namespace OccultNews
             RequestRefresh();
         }
 
+        void ShelfRow(RectTransform body, string span, string headline, System.Action open)
+        {
+            var button = ButtonOf(body, span + "\n" + headline, open, new Color(0, 0, 0, 0), Pencil, mincho, 16);
+            button.GetComponentInChildren<Text>().alignment = TextAnchor.UpperLeft;
+            Preferred(button.gameObject, 72);
+        }
+
         void OpenShelf()
         {
-            if (!state.Printed && state.Screen != NotebookScreen.Issue) return;
-            state.Printed = true;
             var from = state.Screen;
             if (from == NotebookScreen.Cover || from == NotebookScreen.Sunday)
                 state.ShelfEntry = from == NotebookScreen.Cover ? "cover" : "sunday";
@@ -1161,17 +1241,6 @@ namespace OccultNews
             v.pivot = new Vector2(left ? 0 : 1, 0.5f);
             v.sizeDelta = new Vector2(2, 0);
             v.anchoredPosition = Vector2.zero;
-        }
-
-        void BottomButton(RectTransform parent, string label, System.Action action, Color bg, Color fg, float bottom)
-        {
-            var button = ButtonOf(parent, label, action, bg, fg, mincho, 16);
-            var rt = button.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0, 0);
-            rt.anchorMax = new Vector2(1, 0);
-            rt.pivot = new Vector2(0.5f, 0);
-            rt.sizeDelta = new Vector2(-36, 46);
-            rt.anchoredPosition = new Vector2(0, bottom);
         }
 
         RectTransform QuietButton(RectTransform parent, string label, System.Action action, Color color, float bottom)
