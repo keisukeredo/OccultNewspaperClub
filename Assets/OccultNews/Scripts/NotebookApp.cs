@@ -215,6 +215,7 @@ namespace OccultNews
 
         void RefreshNow()
         {
+            screenRoot.anchoredPosition = Vector2.zero;
             slip = null;
             slipShown = null;
             world = null;
@@ -368,8 +369,8 @@ namespace OccultNews
         void BuildScoop()
         {
             var body = Page(state.PageTitle);
-            var has = state.Saved || state.ShotTrace;
-            var y = Entry(body, has ? state.SerialLabel() : null, has ? ShotFor(state.SerialLabel()) : null, "", true);
+            var has = state.HasPhoto();
+            var y = Entry(body, has ? EntryCaption : null, has ? ShotFor(EntryCaption) : null, "", true);
             PencilField(body, y);
             Scrap(body, 500);
             Primary("この一文で残す", SaveLine);
@@ -380,8 +381,10 @@ namespace OccultNews
             var free = state.FreeLeft && !state.DayClosed && !state.Thin;
             var body = Page(state.PageTitle);
             var y = 80f;
-            if (state.ShotTrace || state.Saved)
+            if (state.HasPhoto())
                 y = Entry(body, EntryCaption, ShotFor(EntryCaption), state.ShotTrace ? "近い。ページに残して" : "", state.HasScrap);
+            else if (state.HasScrap)
+                y = Entry(body, null, null, "", true);
             Note(body, y, state.Pencil);
             if (state.HasScrap) Scrap(body, y + 100);
             Secondary("閉じる", CloseBook);
@@ -865,14 +868,10 @@ namespace OccultNews
                 state.HasScrap = true;
                 state.Screen = NotebookScreen.Scoop;
             }
-            else if (!state.FreeRoam && !state.Thin)
-            {
-                state.ShotTrace = trace;
-                state.Screen = NotebookScreen.Paste;
-            }
             else
             {
-                state.ShotTrace = false;
+                state.ShotTrace = trace;
+                state.ShotFloor = !trace;
                 state.Screen = NotebookScreen.Paste;
             }
             RefreshNow();
@@ -922,7 +921,6 @@ namespace OccultNews
             else if (from == NotebookScreen.Issue && !(state.IssueFrom == "shelf" && (state.ShelfEntry == "cover" || state.ShelfEntry == "sunday")))
                 state.ShelfEntry = "issue";
             state.Screen = NotebookScreen.Shelf;
-            if (state.PageTitle == null || !state.PageTitle.StartsWith("第")) state.PageTitle = "第1週";
             RequestRefresh();
         }
 

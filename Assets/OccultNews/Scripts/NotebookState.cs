@@ -71,6 +71,7 @@ namespace OccultNews
         public string ScoopHeadline = "";
         public string Pencil = "";
         public bool ShotTrace;
+        public bool ShotFloor;
         public bool HasScrap;
         public bool Saved;
         public bool DayClosed;
@@ -180,6 +181,12 @@ namespace OccultNews
         {
             var headline = (Headline ?? "").Trim();
             return headline.Length == 0 ? Provisional : headline;
+        }
+
+        /// <summary>A figure shot only adds a scrap, so the photo frame stays empty unless another photo was taken.</summary>
+        public bool HasPhoto()
+        {
+            return ShotTrace || ShotFloor;
         }
 
         public string SerialLabel()
@@ -303,6 +310,7 @@ namespace OccultNews
             ScoopHeadline = other.ScoopHeadline;
             Pencil = other.Pencil;
             ShotTrace = other.ShotTrace;
+            ShotFloor = other.ShotFloor;
             HasScrap = other.HasScrap;
             Saved = other.Saved;
             DayClosed = other.DayClosed;

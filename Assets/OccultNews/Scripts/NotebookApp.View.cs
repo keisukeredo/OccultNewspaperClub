@@ -434,7 +434,10 @@ namespace OccultNews
         void PencilField(RectTransform p, float y)
         {
             var size = (state.Pencil ?? "").Length > 17 ? 15 : 16;
-            Input(p, 36, y - 4, 270, 32, state.Pencil, "一行だけ", size, Pen, 48, v => state.Pencil = v, out _);
+            var input = Input(p, 36, y - 4, 270, 32, state.Pencil, "一行だけ", size, Pen, 48, v => state.Pencil = v, out _);
+            var avoider = input.gameObject.AddComponent<KeyboardAvoider>();
+            avoider.Input = input;
+            avoider.Page = screenRoot;
             Box(p, 34, y + 29, 270, 1.8f, Ink, "Underline");
         }
 
