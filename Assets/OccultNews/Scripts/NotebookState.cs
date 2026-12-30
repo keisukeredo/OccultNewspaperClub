@@ -16,7 +16,8 @@ namespace OccultNews
         Extra,
         Issue,
         Shelf,
-        Field
+        Field,
+        Search
     }
 
     public sealed class BackIssue
@@ -92,6 +93,7 @@ namespace OccultNews
         public string PageTitle = "水曜・3日目";
         public bool Editing;
         public bool Taking;
+        public bool PlaceFound;
 
         public static NotebookState Fresh()
         {
@@ -167,6 +169,7 @@ namespace OccultNews
                 case NotebookScreen.Extra: return "extra";
                 case NotebookScreen.Issue: return "issue";
                 case NotebookScreen.Shelf: return "shelf";
+                case NotebookScreen.Search: return "field";
                 default: return "cover";
             }
         }
@@ -331,6 +334,7 @@ namespace OccultNews
             PageTitle = other.PageTitle;
             Editing = other.Editing;
             Taking = other.Taking;
+            PlaceFound = other.PlaceFound;
         }
 
         static NotebookScreen ScreenFor(string id)

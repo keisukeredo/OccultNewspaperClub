@@ -130,3 +130,7 @@ crashlytics-build.properties
 Thumbs.db
 Desktop.ini
 .cursor/
+
+# NSDK credentials. The SDK recreates this file when it is missing.
+/Assets/XR/Settings/AuthBuildSettings.asset
+/Assets/XR/Settings/AuthBuildSettings.asset.meta
