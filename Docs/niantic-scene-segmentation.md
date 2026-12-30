@@ -36,25 +36,51 @@ NSDK は Git URL で取得するため、開発用の PC に Git が必要です
 
 使えるチャンネルは `sky`、`ground`、`natural_ground`、`artificial_ground`、`grass` の 5 つです。
 
-「現場へ」を押すとカメラが起動し、条件の場所が画面の 10% 以上を 0.6 秒以上占めると現場へ進みます。条件は `Notebook` シーンの `NotebookApp` のインスペクターで変えられます。
+「現場へ」を押すとカメラが起動し、条件の場所が画面の 10% 以上を 0.6 秒以上占めると現場へ進みます。見つかるまで、その日の撮影はできません。
 
-- 一度見つけたら、その起動中は探し直しません。
-- 痕跡のない日と二度目の撮影では判定しません。
-- 8 秒たっても見つからなければ、次に試すことを表示します。
-- 結果が届かないときは再試行か戻るかを選ばせ、先へは進めません。初回は認識モデルをダウンロードするので通信が必要です。
+- 一度見つけたら、その日のうちは探し直しません。
+- 痕跡のない日（試作では 4 日目）と二度目の撮影では判定しません。
+- 結果が届かないときは再試行できます。初回は認識モデルをダウンロードするので通信が必要です。
 - エディターとデスクトップでは、開発用のボタンで映す場所を選べます。
+
+### 見つからないままやめたとき
+
+「今日はここまで」を押して確定すると、その日は記録なしになり、次の日へ進みます。同じ日にとどまる操作はありません。
+
+- やめた日のページは空白のまま残り、記事では「水曜は記録なし。」のようになります。
+- 1 週間の通しプレイはまだないため、やめた後だけ水曜から日曜まで日が進みます。金曜と土曜は水曜の内容を使い回しています。
+
+### 怪異ごと、日ごとの条件
+
+条件は `Notebook` シーンの `NotebookApp` のインスペクターで設定します。空や芝生など屋外の条件も、怪異や日ごとに必須にできます。
+
+- `Kaii Id`：いま追っている怪異。
+- `Place Schedule`：怪異（`Kaii`）と日（`Day`、1 から）ごとの条件。`Kaii` が空なら全怪異、`Day` が 0 なら全日に当てはまります。怪異と日の両方、怪異だけ、日だけ、全体の順に優先します。
+- `Place Requirement`：どれにも当てはまらない日の条件。既定は `ground` です。
 
 コードから使う例です。
 
 ```csharp
-// 次に現場へ入るときの条件を差し替える
+// 怪異全体と、特定の日の条件を決める
+app.PlaceSchedule.Set("kamaitachi", 0, SceneRequirement.Of(SceneChannel.Ground));
+app.PlaceSchedule.Set("kamaitachi", 5, SceneRequirement.Of(SceneChannel.Sky));
+
+// 今日の条件だけを差し替える
 app.PlaceRequirement = SceneRequirement.Of(SceneChannel.ArtificialGround | SceneChannel.Ground);
 
 // 任意の処理の前に挟む。条件は順に満たす
 gate.Require(new SceneRequirement(
     new SceneStep(SceneChannel.Sky),
-    new SceneStep(SceneChannel.Ground, guide: "足元を映してください")), () => StartEvent());
+    new SceneStep(SceneChannel.Ground, guide: "足元。湿っているはず")), () => StartEvent());
 ```
+
+### 文言
+
+- `Guide` は棲みついた者の言葉で、紫の文字で出します。短く切り、理由は説明しません（例：「足元を探せ」）。
+- `Advice` は話者のない操作案内で、15 秒ほど見つからないときに添えます（例：「明るい場所で、足元の床や地面にカメラを向けてください」）。
+- 準備中や失敗したときの表示とボタンには、話者を置きません。
+
+どちらも空欄なら、チャンネルに合わせた標準の文言を使います。
 
 見つけた結果は `NotebookApp.FoundPlace` と `NotebookApp.FoundGround` で読めます。判定中の画面上の位置は `gate.Flow.Detector.Latest.At(x, y)` で調べられます。
 

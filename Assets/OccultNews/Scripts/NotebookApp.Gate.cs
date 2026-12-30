@@ -1,3 +1,4 @@
+using System;
 using OccultNews.SceneGate;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,6 +14,11 @@ namespace OccultNews
         [Header("場所の条件")]
         [Tooltip("オフにすると、場所を探さずに現場へ進みます。")]
         [SerializeField] bool requirePlace = true;
+        [Tooltip("いま追っている怪異のID。下の一覧の Kaii と対応します。")]
+        [SerializeField] string kaiiId = "betobeto-san";
+        [Tooltip("怪異ごと、日ごとの条件。Day は1から数え、0なら全日です。")]
+        [SerializeField] SceneSchedule placeSchedule = new SceneSchedule();
+        [Tooltip("一覧に当てはまるものがない日の条件。")]
         [SerializeField] SceneRequirement placeRequirement = SceneRequirement.Of(SceneChannel.Ground);
         [Tooltip("画面のうち、この割合以上を占めたら見つかったとみなします。")]
         [SerializeField, Range(0.01f, 1f)] float placeMinCoverage = 0.1f;
@@ -22,15 +28,19 @@ namespace OccultNews
         SceneGateController gate;
         RectTransform searchBar;
         string searchShown;
+        bool askingToGiveUp;
 
-        /// <summary>What the next visit to the field requires. Later issues can set their own.</summary>
+        /// <summary>Requirements per kaii and day. Outdoor channels may be required like any other.</summary>
+        public SceneSchedule PlaceSchedule => placeSchedule;
+
+        /// <summary>Today's requirement. Setting it changes only today for the current kaii.</summary>
         public SceneRequirement PlaceRequirement
         {
-            get => placeRequirement;
+            get => state.Day.Requirement;
             set
             {
-                placeRequirement = value;
-                state.PlaceFound = false;
+                placeSchedule.Set(kaiiId, state.Day.Day, value);
+                state.Day.Forget();
             }
         }
 
@@ -38,36 +48,59 @@ namespace OccultNews
         public SceneChannel FoundPlace => gate.Flow.Found;
         public SceneChannel FoundGround => gate.Flow.Ground;
 
-        bool NeedsSearch => requirePlace && !state.PlaceFound && !state.Thin &&
-                            placeRequirement != null && !placeRequirement.IsEmpty;
-
         void EnsureGate()
         {
             gate = SceneGateController.Create(gameObject, placeMinCoverage, placeHoldSeconds);
+            StartDay();
+        }
+
+        void StartDay()
+        {
+            HoldSearch(false);
+            state.StartDay(state.Day.Day, RequirementOn);
+            // Previews that open inside the field or after the shoot skip the search.
+            if (state.Screen == NotebookScreen.Field || state.Saved || state.HasScrap) state.Day.Unlock();
+        }
+
+        SceneRequirement RequirementOn(int day)
+        {
+            if (!requirePlace || day == NotebookState.ThinDay) return null;
+            return placeSchedule.For(kaiiId, day, placeRequirement);
         }
 
         void BeginSearch()
         {
+            HoldSearch(false);
+            gate.ClearSimulation();
             state.Screen = NotebookScreen.Search;
-            gate.Require(placeRequirement, () =>
-            {
-                state.PlaceFound = true;
-                OpenField();
-            });
+            state.Day.Search(gate.Flow, OpenField);
             if (state.Screen == NotebookScreen.Search) RequestRefresh();
         }
 
-        void LeaveSearch()
+        void AskToGiveUp(bool ask)
         {
-            gate.Cancel();
-            state.Screen = state.TodayScreen();
+            HoldSearch(ask);
+            RequestRefresh();
+        }
+
+        void HoldSearch(bool ask)
+        {
+            askingToGiveUp = ask;
+            gate.Paused = ask;
+        }
+
+        void GiveUpSearch()
+        {
+            HoldSearch(false);
+            state.GiveUpSearch(gate.Flow);
             RequestRefresh();
         }
 
         string SearchKey()
         {
             var f = gate.Flow;
-            return f.State + "/" + f.StepIndex + "/" + f.ShowAdvice + "/" + (gate.Simulation != null ? gate.Simulation.Shown : SceneChannel.None);
+            return f.State + "/" + f.StepIndex + "/" + f.ShowAdvice + "/" + askingToGiveUp + "/" +
+                   (gate.Simulation != null ? gate.Simulation.Shown : SceneChannel.None);
         }
 
         void Update()
@@ -92,42 +125,48 @@ namespace OccultNews
             if (gate.Simulation != null) BuildSimulation(p);
 
             // Translucent, so ground and sky behind the panels stay in view.
-            var veil = Hex(0x121214, .78f);
+            var veil = Hex(0x121214, .82f);
             Box(p, 0, 0, W, 96, veil, "Top");
-            Chip(p, 16, 44, "‹ 手帳に戻る", LeaveSearch, false);
-            if (f.StepCount > 1) Line(p, 370, 51, Mathf.Min(f.StepIndex + 1, f.StepCount) + " / " + f.StepCount, 16, White, true, -1);
+            var title = f.StepCount > 1 ? (Mathf.Min(f.StepIndex + 1, f.StepCount) + " / " + f.StepCount) : state.PageTitle;
+            Line(p, 20, 52, title, 16, White);
+            if (!askingToGiveUp) Chip(p, 374, 44, SceneGuide.GiveUp, () => AskToGiveUp(true), true);
 
             Box(p, 0, 616, W, H - 616, veil, "Bottom");
-            string head, body = "";
+            var plain = Hex(0xe4e4e0);
+
+            if (askingToGiveUp)
+            {
+                Wrapped(p, SceneGuide.GiveUpQuestion, 28, 636, W - 56, 56, 18, White, true);
+                SearchButton(p, 704, SceneGuide.KeepLooking, Yellow, () => AskToGiveUp(false));
+                SearchButton(p, 764, SceneGuide.GiveUpConfirm, Paper, GiveUpSearch);
+                return;
+            }
+
             switch (f.State)
             {
                 case SceneGateState.Searching:
-                    head = f.Current.GuideText;
-                    body = f.ShowAdvice ? f.Current.AdviceText : "周りに人や物がないか確かめてから映してください。";
+                    var words = Glyphs.Clean(f.Current.GuideText);
+                    var style = InkStyle.Ghost(GhostLight, false, -0.03f);
+                    if (words.Length > 0) Inked(p, 28, 646, words, Fit(words, 28, W - 56, style), style);
+                    Wrapped(p, f.ShowAdvice ? f.Current.AdviceText : SceneGuide.Caution, 28, 710, W - 56, 70, 15, plain, false);
                     break;
                 case SceneGateState.Unavailable:
-                    head = "場所を確かめられません";
-                    body = "カメラの使用を許可し、通信できる状態でもう一度試してください。";
-                    break;
+                    Wrapped(p, SceneGuide.Unavailable, 28, 646, W - 56, 100, 17, White, true);
+                    SearchButton(p, 764, SceneGuide.Retry, Yellow, f.Retry);
+                    return;
                 default:
-                    head = "周りを確かめる準備をしています";
-                    body = "初めて使うときは、通信して準備をします。";
+                    Wrapped(p, SceneGuide.Preparing, 28, 646, W - 56, 100, 17, White, true);
                     break;
             }
-            Wrapped(p, head, 28, 636, W - 56, 62, 19, White, true);
-            Wrapped(p, body, 28, 702, W - 56, 64, 15, Hex(0xe4e4e0), false);
+            Box(p, 28, 796, W - 56, 6, Hex(0x3a3a3e), "Track");
+            searchBar = Box(p, 28, 796, 0, 6, Yellow, "Progress").rectTransform;
+        }
 
-            if (f.State == SceneGateState.Unavailable)
-            {
-                var retry = Box(p, 28, 772, W - 56, 48, Yellow, "Retry");
-                Click(retry, f.Retry);
-                Label(retry.rectTransform, "もう一度試す", 0, 0, W - 56, 48, 17, Ink, true, TextAnchor.MiddleCenter);
-            }
-            else
-            {
-                Box(p, 28, 790, W - 56, 6, Hex(0x3a3a3e), "Track");
-                searchBar = Box(p, 28, 790, 0, 6, Yellow, "Progress").rectTransform;
-            }
+        static void SearchButton(RectTransform p, float y, string label, Color c, Action action)
+        {
+            var b = Box(p, 28, y, W - 56, 48, c, label);
+            Click(b, action);
+            Label(b.rectTransform, label, 0, 0, W - 56, 48, 17, Ink, true, TextAnchor.MiddleCenter);
         }
 
         static void Wrapped(RectTransform p, string value, float x, float y, float w, float h, int size, Color c, bool heavy)

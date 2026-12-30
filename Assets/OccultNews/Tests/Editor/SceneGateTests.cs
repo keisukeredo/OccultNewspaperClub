@@ -226,5 +226,136 @@ namespace OccultNews.SceneGate.Tests
             }
             Assert.AreEqual("足元", new SceneStep(SceneChannel.Ground, guide: "足元").GuideText);
         }
+
+        [Test]
+        public void GuidesSpeakBrieflyAndAdviceInstructs()
+        {
+            for (var bits = 1; bits <= (int)SceneChannels.Mask; bits++)
+            foreach (SceneMatch m in Enum.GetValues(typeof(SceneMatch)))
+            {
+                var s = new SceneStep((SceneChannel)bits, m);
+                StringAssert.DoesNotContain("ください", s.GuideText);
+                Assert.IsFalse(s.GuideText.EndsWith("よ") || s.GuideText.EndsWith("ね") || s.GuideText.Contains("！"));
+                Assert.LessOrEqual(s.GuideText.Length, 20);
+                StringAssert.Contains("ください", s.AdviceText);
+            }
+            Assert.AreEqual("足元を探せ", new SceneStep(SceneChannel.Ground).GuideText);
+        }
+
+        [Test]
+        public void AdviceWaitsAboutFifteenSeconds()
+        {
+            Begin(SceneRequirement.Of(SceneChannel.Ground));
+            Run(14);
+            Assert.IsFalse(flow.ShowAdvice);
+            Run(2);
+            Assert.IsTrue(flow.ShowAdvice);
+        }
+
+        SceneDay Day(SceneChannel channels = SceneChannel.Ground) => new SceneDay(3, _ => SceneRequirement.Of(channels));
+
+        [Test]
+        public void ShootStaysClosedUntilThePlaceIsFound()
+        {
+            var day = Day();
+            day.Search(flow, () => proceeded++);
+            Run(60);
+            Assert.IsFalse(day.CanShoot);
+            Assert.AreEqual(3, day.Day);
+            source.Shown = SceneChannel.Ground;
+            Run(1);
+            Assert.IsTrue(day.CanShoot);
+            Assert.AreEqual(1, proceeded);
+            Assert.IsFalse(day.GiveUp(flow));
+            Assert.AreEqual(3, day.Day);
+        }
+
+        [TestCase(SceneSourceStatus.Running)]
+        [TestCase(SceneSourceStatus.Starting)]
+        [TestCase(SceneSourceStatus.Unavailable)]
+        public void GivingUpSkipsToTheNextDayWithoutShooting(SceneSourceStatus status)
+        {
+            source.Status = status;
+            var day = Day();
+            day.Search(flow, () => proceeded++);
+            Run(1);
+            Assert.IsTrue(day.GiveUp(flow));
+            Assert.AreEqual(SceneGateState.Abandoned, flow.State);
+            Assert.IsFalse(source.Active);
+            Assert.AreEqual(4, day.Day);
+            Assert.IsTrue(day.WasSkipped(3));
+            Assert.IsFalse(day.WasSkipped(4));
+            Assert.IsFalse(day.CanShoot);
+            Assert.IsFalse(day.GiveUp(flow));
+
+            source.Status = SceneSourceStatus.Running;
+            source.Shown = SceneChannel.Ground;
+            Run(2);
+            Assert.AreEqual(0, proceeded);
+            day.Search(flow, () => proceeded++);
+            Run(1);
+            Assert.AreEqual(1, proceeded);
+            Assert.IsTrue(day.CanShoot);
+        }
+
+        [Test]
+        public void GivingUpForgetsEarlierSteps()
+        {
+            Begin(new SceneRequirement(new SceneStep(SceneChannel.Sky), new SceneStep(SceneChannel.Ground)));
+            source.Shown = SceneChannel.Sky;
+            Run(1);
+            Assert.AreEqual(SceneChannel.Sky, flow.Found);
+            Assert.IsTrue(flow.GiveUp());
+            Assert.AreEqual(SceneChannel.None, flow.Found);
+            Assert.IsFalse(flow.CanProceed);
+        }
+
+        [Test]
+        public void EachDayAsksAgain()
+        {
+            var day = new SceneDay(3, d => d == 4 ? null : SceneRequirement.Of(SceneChannel.Ground));
+            day.Unlock();
+            day.Next();
+            Assert.IsTrue(day.CanShoot);
+            day.Next();
+            Assert.IsFalse(day.CanShoot);
+        }
+
+        [Test]
+        public void RequirementsDifferByKaiiAndDay()
+        {
+            var ground = SceneRequirement.Of(SceneChannel.Ground);
+            var grass = SceneRequirement.Of(SceneChannel.Grass);
+            var sky = SceneRequirement.Of(SceneChannel.Sky);
+            var none = new SceneRequirement();
+            var schedule = new SceneSchedule();
+            schedule.Set("kamaitachi", 2, sky);
+            schedule.Set("kamaitachi", 0, grass);
+            schedule.Set("", 5, none);
+
+            Assert.AreSame(sky, schedule.For("kamaitachi", 2, ground));
+            Assert.AreSame(grass, schedule.For("kamaitachi", 5, ground));
+            Assert.AreSame(none, schedule.For("kappa", 5, ground));
+            Assert.AreSame(ground, schedule.For("kappa", 2, ground));
+
+            schedule.Set("kamaitachi", 2, ground);
+            Assert.AreEqual(3, schedule.Entries.Count);
+            Assert.AreSame(ground, schedule.For("kamaitachi", 2, ground));
+        }
+
+        [Test]
+        public void OutdoorOnlyRequirementCanGateADay()
+        {
+            var schedule = new SceneSchedule();
+            schedule.Set("kamaitachi", 3, SceneRequirement.Of(SceneChannel.Grass));
+            var day = new SceneDay(3, d => schedule.For("kamaitachi", d, SceneRequirement.Of(SceneChannel.Ground)));
+            day.Search(flow, () => proceeded++);
+            source.Shown = SceneChannel.Ground | SceneChannel.ArtificialGround;
+            Run(5);
+            Assert.IsFalse(day.CanShoot);
+            source.Shown = SceneChannel.Grass;
+            Run(1);
+            Assert.IsTrue(day.CanShoot);
+        }
     }
 }

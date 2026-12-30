@@ -10,9 +10,11 @@ namespace OccultNews.SceneGate
         /// <summary>Waiting for the first segmentation result.</summary>
         Preparing,
         Searching,
-        /// <summary>No results are coming. The gate stays shut; the player can retry or go back.</summary>
+        /// <summary>No results are coming. The gate stays shut; the player can retry or give up.</summary>
         Unavailable,
-        Passed
+        Passed,
+        /// <summary>The player stopped looking. The gate never opened.</summary>
+        Abandoned
     }
 
     public enum SceneSourceStatus
@@ -31,7 +33,7 @@ namespace OccultNews.SceneGate
         bool TryRead(SceneFrame into);
     }
 
-    /// <summary>Holds progress until every step of a requirement has been found. Nothing else opens it.</summary>
+    /// <summary>Holds the shoot until every step of a requirement has been found. Nothing else opens it.</summary>
     public sealed class SceneGateFlow
     {
         readonly ISceneSource source;
@@ -51,7 +53,7 @@ namespace OccultNews.SceneGate
         /// <summary>The most specific ground seen when the last step was passed.</summary>
         public SceneChannel Ground { get; private set; }
         public float SearchSeconds { get; private set; }
-        public float AdviceAfterSeconds { get; set; } = 8f;
+        public float AdviceAfterSeconds { get; set; } = 15f;
         /// <summary>The first run downloads the model, so allow a long start.</summary>
         public float StartTimeoutSeconds { get; set; } = 45f;
         public float StallTimeoutSeconds { get; set; } = 10f;
@@ -92,7 +94,19 @@ namespace OccultNews.SceneGate
             Start();
         }
 
-        /// <summary>Gives up without proceeding.</summary>
+        /// <summary>Ends an open search without proceeding. False when no search is open.</summary>
+        public bool GiveUp()
+        {
+            if (!IsOpen) return false;
+            source.End();
+            proceed = null;
+            Found = Ground = SceneChannel.None;
+            Detector.Reset();
+            Set(SceneGateState.Abandoned);
+            return true;
+        }
+
+        /// <summary>Drops the search without proceeding or giving up.</summary>
         public void Cancel()
         {
             if (IsOpen) source.End();

@@ -39,15 +39,24 @@ namespace OccultNews.SceneGate
         /// <summary>Runs <paramref name="proceed"/> once the required place has been found.</summary>
         public void Require(SceneRequirement requirement, Action proceed)
         {
-            if (Simulation != null) Simulation.Shown = SceneChannel.None;
+            ClearSimulation();
             Flow.Begin(requirement, proceed);
         }
+
+        public void ClearSimulation()
+        {
+            if (Simulation != null) Simulation.Shown = SceneChannel.None;
+        }
+
+        /// <summary>Holds the search still, for example while asking whether to give up.</summary>
+        public bool Paused { get; set; }
 
         public void Cancel() => Flow?.Cancel();
 
         void Update()
         {
             // A pause in the background should not count as time spent searching.
+            if (Paused) return;
             Flow?.Tick(Mathf.Min(Time.unscaledDeltaTime, 0.25f));
         }
 
