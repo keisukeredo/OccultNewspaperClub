@@ -9,7 +9,7 @@ namespace OccultNews
 {
     public partial class NotebookApp : MonoBehaviour
     {
-        const string IssueBody = "月曜、足跡が三つ。火曜は同じ歩幅。木曜は痕跡なし。金曜、向きが外へ変わった。";
+        const string IssueBody = "月曜、足跡が三つ。火曜は壁際まで。水曜も同じ足跡。木曜は痕跡なし。金曜は外へ続いた。";
 
         NotebookState state;
         RectTransform screenRoot;
@@ -98,7 +98,7 @@ namespace OccultNews
                 aside.anchoredPosition = Vector2.zero;
                 BuildRail(aside);
                 Stretch(stage, 250, 0, 12, 48);
-                var help = TextOf(desk, "現場はドラッグ。上で床に近づき、左で棚を向く。左の名前で、その画面の例を開く。", regular, 13, Hex(0xd0d0ca));
+                var help = TextOf(desk, "撮影画面では、上にドラッグすると床に近づきます。二度目の撮影では、左にドラッグすると本棚が見えます。", regular, 13, Hex(0xd0d0ca));
                 help.alignment = TextAnchor.MiddleCenter;
                 help.rectTransform.anchorMin = new Vector2(0, 0);
                 help.rectTransform.anchorMax = new Vector2(1, 0);
@@ -138,25 +138,25 @@ namespace OccultNews
             var title = TextOf(body, Club, bold, 20, Ink);
             title.alignment = TextAnchor.MiddleLeft;
             Preferred(title.gameObject, 32);
-            var lead = TextOf(body, "名前を押すと、その画面の例が開く。", regular, 12, Muted);
+            var lead = TextOf(body, "項目を選ぶと、\nその画面の見本が開きます。", regular, 12, Muted);
             Preferred(lead.gameObject, 36);
             var items = new (string id, string label, string group)[]
             {
-                ("cover", "表紙", "起動"),
-                ("today", "今日のページ", "手帳・平日"),
-                ("thin", "手掛かりが薄い", null),
-                ("paste", "連載を貼る", null),
-                ("scoop", "端切れ", null),
-                ("after", "巡回が残る", null),
-                ("blank", "何も残らない", null),
-                ("week", "めくった頁", null),
-                ("field", "現場・開始", "現場"),
-                ("fieldHint", "現場・もう一行", null),
-                ("focus", "現場・ピント", null),
-                ("fieldFree", "自由取材", null),
-                ("sunday", "日曜の編集", "日曜と号"),
-                ("extra", "号外", null),
-                ("issue", "刷り上がり", null),
+                ("cover", "表紙", "スタート"),
+                ("today", "今日のページ", "平日の手帳"),
+                ("thin", "痕跡のない日", null),
+                ("paste", "撮影後のメモ", null),
+                ("scoop", "紙片のメモ", null),
+                ("after", "メモを記録した後", null),
+                ("blank", "写真のない日", null),
+                ("week", "過去のページ", null),
+                ("field", "撮影開始", "撮影"),
+                ("fieldHint", "ヒントが出た撮影画面", null),
+                ("focus", "足跡に狙いが合った画面", null),
+                ("fieldFree", "二度目の撮影", null),
+                ("sunday", "日曜の編集", "新聞"),
+                ("extra", "号外の編集", null),
+                ("issue", "完成した新聞", null),
                 ("shelf", "これまでの号", null)
             };
             rail = new RailButton[items.Length];
@@ -292,7 +292,6 @@ namespace OccultNews
             Box(p, 66, 520, 250, 96, White);
             Line(p, 86, 551, "第3週", 22, Ink);
             Inked(p, 194, 542, state.CoverWeekday(), 50, InkStyle.Ghost(Ghost, false, -0.08f));
-            Line(p, 68, 698, "頁が、少し厚い", 16, Ink);
         }
 
         void BuildToday()
@@ -308,8 +307,8 @@ namespace OccultNews
         {
             var body = Page("木曜・4日目");
             var faint = new Color(Ghost.r, Ghost.g, Ghost.b, .8f);
-            Inked(body, 214, 178, "手掛かりは薄い。", 38, InkStyle.Ghost(faint, true, 0.02f));
-            Inked(body, 140, 258, "異常があれば記録を", 38, InkStyle.Ghost(faint, true, 0.03f));
+            Inked(body, 214, 178, "今日は何もないはず。", 38, InkStyle.Ghost(faint, true, 0.02f));
+            Inked(body, 140, 258, "それでも残せ", 38, InkStyle.Ghost(faint, true, 0.03f));
             Secondary("閉じる", CloseBook);
             Primary("現場へ", EnterField);
         }
@@ -361,9 +360,9 @@ namespace OccultNews
         void BuildPaste()
         {
             var body = Page(state.PageTitle);
-            var y = Entry(body, EntryCaption, ShotFor(EntryCaption), state.ShotTrace ? "近い。ページに残して" : "", false);
+            var y = Entry(body, EntryCaption, ShotFor(EntryCaption), state.ShotTrace ? "近い。残せ" : "", false);
             PencilField(body, y);
-            Primary("この一文で残す", SaveLine);
+            Primary("手帳に残す", SaveLine);
         }
 
         void BuildScoop()
@@ -373,7 +372,7 @@ namespace OccultNews
             var y = Entry(body, has ? EntryCaption : null, has ? ShotFor(EntryCaption) : null, "", true);
             PencilField(body, y);
             Scrap(body, 500);
-            Primary("この一文で残す", SaveLine);
+            Primary("手帳に残す", SaveLine);
         }
 
         void BuildAfter()
@@ -382,13 +381,13 @@ namespace OccultNews
             var body = Page(state.PageTitle);
             var y = 80f;
             if (state.HasPhoto())
-                y = Entry(body, EntryCaption, ShotFor(EntryCaption), state.ShotTrace ? "近い。ページに残して" : "", state.HasScrap);
+                y = Entry(body, EntryCaption, ShotFor(EntryCaption), state.ShotTrace ? "近い" : "", state.HasScrap);
             else if (state.HasScrap)
                 y = Entry(body, null, null, "", true);
             Note(body, y, state.Pencil);
             if (state.HasScrap) Scrap(body, y + 100);
             Secondary("閉じる", CloseBook);
-            if (free) Primary("自由取材を続ける", EnterFree);
+            if (free) Primary("もう一度現場へ", EnterFree);
         }
 
         void BuildBlank()
@@ -397,7 +396,7 @@ namespace OccultNews
             Pic(body, "stain", 20, 60, 300, 340);
             if (state.DayClosed) Note(body, 80, state.Pencil);
             else PencilField(body, 80);
-            Primary("ページを閉じる", ClosePage);
+            Primary("今日の記録を終える", ClosePage);
         }
 
         void BuildWeek()
@@ -441,27 +440,20 @@ namespace OccultNews
                     (idle, v) => IdleHeadline(idle, 140, 486 - top, v, ""));
                 input.ActivateInputField();
             }
-            else if (state.Replaced())
+            else
             {
-                var text = Glyphs.Clean(state.Headline);
+                var text = Glyphs.Clean(state.PrintedHeadline());
                 var count = text.Length <= 9 ? 1 : text.Length <= 24 ? 2 : 3;
                 var cols = Glyphs.Balance(text, count);
-                var longest = 0;
-                foreach (var c in cols) longest = Mathf.Max(longest, c.Length);
+                var longest = Longest(cols);
                 var size = Mathf.Min(32, (470 - top) / (longest * 1.15f), 120 / (count * 1.4f));
                 var gap = size * 1.4f;
                 Vertical(p, 292 + (gap * (cols.Count - 1) + size) / 2, top + 12, cols, size, Ink, size * 1.15f, gap);
             }
-            else
-            {
-                var style = InkStyle.Ghost(Ghost, true, 0, 0, 0.5f);
-                Inked(p, 322, 112, "四本指の通行人、", 36, style);
-                Inked(p, 264, 158, "わが家を横断", 36, style);
-            }
-            Attach(p, 222, 486, 140, "見出しを書き直す", ToggleRewrite);
+            Attach(p, 222, 486, 140, state.Editing ? "決定" : "見出しを書き直す", ToggleRewrite);
 
             Shot(p, LeadShot, 28, 86, 178, 280);
-            Line(p, 28, 376, "リードにする写真", 14, Ink);
+            Line(p, 28, 376, "一面に載せる写真", 14, Ink);
             string[] days = { "月", "火", "水" };
             for (var i = 0; i < days.Length; i++)
             {
@@ -477,13 +469,13 @@ namespace OccultNews
                 });
             }
             Box(p, 28, 540, 334, 2, Ink);
-            Vertical(p, 362, 558, new List<string> { "月、指は四本。", "火、壁際まで。", "木は痕跡なし。", "金、向きが外へ", "変わった。" }, 17, Ink, 20, 28, false);
+            Vertical(p, 362, 556, Glyphs.Wrap(IssueBody, 9, true), 17, Ink, 19, 28, false);
             var boxH = state.Rare ? 134 : 172;
             Frame(p, 28, 558, 178, boxH, Ink, 1.5f);
             Box(p, 170, 558, 36, boxH, Ink);
             Vertical(p, 197, 570, "短報", 18, News, 21);
-            Vertical(p, 146, 570, new List<string> { "本棚の人型。", "関係は不明" }, 17, Ink, 19, 40, false);
-            if (state.Rare) Attach(p, 28, 692, 178, "号外として一面へ", OpenExtra);
+            Vertical(p, 146, 570, new List<string> { "本棚の人型。", "関係は不明。" }, 17, Ink, 19, 40, false);
+            if (state.Rare) Attach(p, 28, 692, 178, "号外にする", OpenExtra);
             Primary("この号を刷る", PrintIssue);
         }
 
@@ -494,25 +486,25 @@ namespace OccultNews
             Box(p, 222, 86, 140, 420, White);
             Frame(p, 222, 86, 140, 420, Ink, 1.5f);
             Box(p, 222, 86, 140, 34, Ink);
-            Label(p, "一面", 222, 86, 140, 34, 16, News, true, TextAnchor.MiddleCenter);
-            HeadlineField(p, 222, 120, 140, 386, state.ScoopHeadline, "見出しは、ここで付ける", v => state.ScoopHeadline = v,
-                (idle, v) => IdleHeadline(idle, 140, 386, v, "見出しは、ここで付ける"));
+            Label(p, "一面の見出し", 222, 86, 140, 34, 16, News, true, TextAnchor.MiddleCenter);
+            HeadlineField(p, 222, 120, 140, 386, state.ScoopHeadline, "見出しを書く", v => state.ScoopHeadline = v,
+                (idle, v) => IdleHeadline(idle, 140, 386, v, "見出しを書く"));
             Shot(p, "fig", 28, 86, 178, 388);
             Line(p, 28, 484, "本棚の人型", 14, Ink);
             Box(p, 28, 526, 334, 2, Ink);
             Box(p, 324, 546, 38, 184, Ink);
-            Vertical(p, 352, 560, "中面へ回す連載", 18, News, 22);
+            Vertical(p, 352, 560, "連載記事", 18, News, 22);
             VerticalBlock(p, 174, 556, 134, 170, state.PrintedHeadline(), 25, Ink, 1.06f, 1.68f, true, false);
             Shot(p, LeadShot, 28, 546, 132, 184);
-            Secondary("一面を戻す", () =>
+            Secondary("号外をやめる", () =>
             {
                 state.Screen = NotebookScreen.Sunday;
                 RequestRefresh();
             });
-            Primary("この組みで刷る", PrintExtra);
+            Primary("号外を刷る", PrintExtra);
         }
 
-        string ScoopTitle => string.IsNullOrWhiteSpace(state.ScoopHeadline) ? "未分類" : state.ScoopHeadline.Trim();
+        string ScoopTitle => string.IsNullOrWhiteSpace(state.ScoopHeadline) ? "無題" : state.ScoopHeadline.Trim();
 
         void BuildIssue()
         {
@@ -526,10 +518,9 @@ namespace OccultNews
             Box(p, 312, 34, 52, 470, Ink, "Masthead");
             Inked(p, 338, 48, Club, 40, InkStyle.Rough(Yellow, .3f, threshold: .36f, sy: 1.2f, track: 1.06f), bold);
             Line(p, 338, 426, archive != null ? archive.Number : "第3号", 15, White, true, 1);
-            var span = (archive != null ? archive.Span : "今週　月–日").Split('　');
-            for (var i = 0; i < span.Length; i++) Line(p, 338, 452 + i * 20, span[i], 13, White, false, 1);
+            Line(p, 338, 452, archive != null ? archive.Span : "今週", 13, White, false, 1);
 
-            var names = new[] { "月曜の足跡", "壁際までの足跡", "玄関の足跡" };
+            var names = new[] { "月曜の足跡", "壁際の足跡", "玄関の足跡" };
             var headline = archive != null ? archive.Headline : scoop ? ScoopTitle : state.PrintedHeadline();
             var caption = archive != null ? archive.Photo : scoop ? "本棚の人型" : names[Mathf.Clamp(state.Lead, 0, 2)];
             var copy = archive != null ? archive.Body : IssueBody;
@@ -538,7 +529,7 @@ namespace OccultNews
             if (scoop)
             {
                 Box(p, 252, 34, 48, 26, Yellow);
-                Label(p, "一面", 252, 34, 48, 26, 15, Ink, true, TextAnchor.MiddleCenter);
+                Label(p, "号外", 252, 34, 48, 26, 15, Ink, true, TextAnchor.MiddleCenter);
                 top = 70;
             }
             IssueHeadline(p, Glyphs.Clean(headline), top);
@@ -551,12 +542,12 @@ namespace OccultNews
             VerticalBlock(p, 26 + boxW + 12, 538, 338 - boxW - 14, 196, copy, 18, Ink, 1.17f, scoop ? 1.6f : 2f);
             Frame(p, 26, 538, boxW, 194, Ink, 2);
             Box(p, 26 + boxW - 38, 538, 38, 194, Ink);
-            Vertical(p, 26 + boxW - 8, 554, scoop ? "中面" : "短報", 22, News, 26);
+            Vertical(p, 26 + boxW - 8, 554, scoop ? "連載" : "短報", 22, News, 26);
             VerticalBlock(p, 36, 552, boxW - 58, 168, brief, 24, Ink, 1.08f, scoop ? 1.5f : 1.9f, true, !scoop, true);
 
             var hideHome = state.IssueFrom == "shelf" && state.ShelfEntry == "cover";
             if (!hideHome)
-                Secondary("手帳に戻る", () =>
+                Secondary("手帳の表紙へ", () =>
                 {
                     state.Screen = NotebookScreen.Cover;
                     RequestRefresh();
@@ -603,12 +594,11 @@ namespace OccultNews
             var p = screenRoot;
             Sheet("board");
             Box(p, 28, 36, 334, 48, Ink);
-            var title = Label(p, "これまでの号", 42, 36, 200, 48, 24, White);
-            Label(p, "バックナンバー", 42 + title.preferredWidth + 16, 40, 120, 48, 14, Yellow);
+            Label(p, "これまでの号", 42, 36, 200, 48, 24, White);
             var slot = 0;
             if (state.Printed)
             {
-                ShelfColumn(slot++, "第3号", "今週　月–日", state.FrontIsScoop ? ScoopTitle : state.PrintedHeadline(),
+                ShelfColumn(slot++, "第3号", "今週", state.FrontIsScoop ? ScoopTitle : state.PrintedHeadline(),
                     state.FrontIsScoop ? "fig" : LeadShot, Yellow, true, () =>
                     {
                         state.Reading = -1;
@@ -683,7 +673,7 @@ namespace OccultNews
                 focusMark = Pic(world, "focus", TraceCentre.x - 180, TraceCentre.y - 216, 360, 432, Yellow).gameObject;
 
             if (state.FreeRoam)
-                Chip(v, 16, 44, "‹ " + state.PageTitle, () =>
+                Chip(v, 16, 44, "‹ 手帳に戻る", () =>
                 {
                     state.Screen = NotebookScreen.After;
                     RequestRefresh();
@@ -979,8 +969,8 @@ namespace OccultNews
         string SlipString()
         {
             if (state.FreeRoam) return "";
-            if (state.Thin) return "手掛かりは薄い。異常があれば記録を";
-            if (state.Hinted || state.Focused) return "足元。湿っているはず\nもう少し、手前";
+            if (state.Thin) return "今日は何もないはず。それでも残せ";
+            if (state.Hinted || state.Focused) return "足元。湿っているはず\nもう少し、近く";
             return "足元。湿っているはず";
         }
         void ApplyLook()

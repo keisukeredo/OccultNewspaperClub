@@ -226,23 +226,62 @@ namespace OccultNews
         {
             value = Glyphs.Clean(value);
             if (value.Length == 0) return 0;
-            List<string> cols;
-            while (true)
+            // Prefer the largest text, but tighten spacing or shrink a little when that gives cleaner breaks.
+            List<string> cols = null;
+            float best = float.MaxValue, chosen = size, chosenLead = lead, chosenGap = spacing, first = 0;
+            var tightLead = Mathf.Min(lead, 1.04f);
+            var tightGap = Mathf.Min(spacing, 1.45f);
+            var tried = new Dictionary<int, (List<string> cols, float cost, int length)>();
+            for (var s = size; s >= 9; s -= 1)
             {
-                var max = Mathf.Max(2, Mathf.FloorToInt((h - size * 0.2f) / (size * lead)));
-                cols = Glyphs.Wrap(value, max, sentences);
-                var longest = 0;
-                foreach (var col in cols) longest = Mathf.Max(longest, col.Length);
-                var fits = (cols.Count - 1) * size * spacing + size <= w && longest * size * lead <= h + size * 0.6f;
-                if (fits || size <= 9) break;
-                size -= 1;
+                if (first > 0 && s < first * 0.78f) break;
+                var most = Mathf.Max(2, Mathf.FloorToInt((h - s * 0.2f) / (s * tightLead)));
+                var usual = Mathf.Max(2, Mathf.FloorToInt((h - s * 0.2f) / (s * lead)));
+                for (var max = most; max >= Mathf.Max(2, usual - 2); max--)
+                {
+                    if (!tried.TryGetValue(max, out var trial))
+                    {
+                        var wrapped = Glyphs.Wrap(value, max, sentences, out var cost);
+                        tried[max] = trial = (wrapped, cost, InkLength(wrapped));
+                    }
+                    // A closing mark hangs in the corner of the character before it.
+                    var l = trial.length <= usual ? lead : Mathf.Min(lead, (h - s * 0.2f) / (trial.length * s));
+                    if (l < tightLead - 0.001f) continue;
+                    var n = trial.cols.Count;
+                    var g = n > 1 ? Mathf.Min(spacing, (w - s) / ((n - 1) * s)) : spacing;
+                    if (g < tightGap - 0.001f) continue;
+                    if (first == 0) first = s;
+                    // Headlines read best in few columns; body text should stay large.
+                    var score = sentences ? trial.cost + (first - s) * 3 + (lead - l) * 15 + (spacing - g) * 4
+                        : trial.cost * 2 + (first - s) / first * 15 + (lead - l) * 15 + (spacing - g) * 4;
+                    if (score >= best) continue;
+                    best = score; cols = trial.cols; chosen = s; chosenLead = l; chosenGap = g;
+                }
             }
-            var used = (cols.Count - 1) * size * spacing + size;
+            if (cols == null)
+            {
+                chosen = 9;
+                cols = Glyphs.Wrap(value, Mathf.FloorToInt((h - chosen * 0.2f) / (chosen * lead)), sentences);
+            }
+            var used = (cols.Count - 1) * chosen * chosenGap + chosen;
             var right = centered ? x + (w + used) / 2 : x + w;
-            Vertical(p, right, y, cols, size, c, size * lead, size * spacing, heavy);
+            Vertical(p, right, y, cols, chosen, c, chosen * chosenLead, chosen * chosenGap, heavy);
+            return Longest(cols) * chosen * chosenLead;
+        }
+
+        static int InkLength(List<string> cols)
+        {
+            var n = 0;
+            foreach (var col in cols)
+                n = Mathf.Max(n, col.Length > 1 && Glyphs.IsPunct(col[col.Length - 1]) ? col.Length - 1 : col.Length);
+            return n;
+        }
+
+        static int Longest(List<string> cols)
+        {
             var n = 0;
             foreach (var col in cols) n = Mathf.Max(n, col.Length);
-            return n * size * lead;
+            return n;
         }
 
         static RawImage Inked(RectTransform p, float x, float y, string value, float size, InkStyle style, Font font = null)
@@ -357,7 +396,7 @@ namespace OccultNews
             switch (caption)
             {
                 case "月曜の足跡": return "mon";
-                case "壁際までの足跡": return "tue";
+                case "壁際の足跡": return "tue";
                 case "窓際の足跡": return "win";
                 case "本棚の人型": return "fig";
                 case "床だけ": return "floor";
@@ -389,11 +428,17 @@ namespace OccultNews
 
         static void Scrap(RectTransform p, float y)
         {
-            var g = Group(p, "Scrap", 170, y + 70, -1.7f);
-            Pic(g, "scrap", 30, y - 12, 290, 170);
-            Line(g, 58, y + 22, "未分類", 14, Muted);
-            Line(g, 58, y + 48, "本棚の端に、人の形", 16, Pen, false);
-            Inked(g, 62, y + 94, "これは頼んでいない", 25, InkStyle.Ghost(Ghost, false, -0.04f));
+            const string memo = "本棚の端に、人の形";
+            const float size = 25, half = 56.5f, slice = half / 170;
+            var top = y - 15;
+            var middle = y + 39;
+            var g = Group(p, "Scrap", 170, middle, -1.7f);
+            // Keep the torn top and the bottom edge of the texture and drop its middle.
+            Pic(g, "scrap", 30, top, 290, half + 1).uvRect = new Rect(0, 1 - slice, 1, slice);
+            Pic(g, "scrap", 30, top + half, 290, half).uvRect = new Rect(0, 0, 1, slice);
+            var style = InkStyle.Ghost(Ghost, false, -0.04f);
+            var len = InkText.Measure(memo, size, style);
+            Inked(g, 175 - len / 2, middle - size / 2, memo, size, style);
         }
 
         static void Note(RectTransform p, float y, string value)
@@ -434,7 +479,7 @@ namespace OccultNews
         void PencilField(RectTransform p, float y)
         {
             var size = (state.Pencil ?? "").Length > 17 ? 15 : 16;
-            var input = Input(p, 36, y - 4, 270, 32, state.Pencil, "一行だけ", size, Pen, 48, v => state.Pencil = v, out _);
+            var input = Input(p, 36, y - 4, 270, 32, state.Pencil, "一行メモを書く", size, Pen, 48, v => state.Pencil = v, out _);
             var avoider = input.gameObject.AddComponent<KeyboardAvoider>();
             avoider.Input = input;
             avoider.Page = screenRoot;
