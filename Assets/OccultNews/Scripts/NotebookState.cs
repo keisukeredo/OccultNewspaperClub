@@ -45,7 +45,7 @@ namespace OccultNews
             new BackIssue
             {
                 Number = "第2号",
-                Span = "先週　月–日",
+                Span = "先週",
                 Headline = "窓の下だけが、朝まで乾かなかった",
                 Photo = "窓際の足跡",
                 Body = "月曜、窓の下が湿っている。火曜、足跡は窓枠で止まった。水曜は痕跡なし。土曜、指はやはり四本。",
@@ -54,15 +54,15 @@ namespace OccultNews
             new BackIssue
             {
                 Number = "第1号",
-                Span = "先々週　月–日",
-                Headline = "指が四本の足跡が、玄関から外まで続いていた",
+                Span = "先々週",
+                Headline = "四本指の足跡、最後は外へ",
                 Photo = "玄関の足跡",
-                Body = "月曜、足跡が三つ。火曜は同じ歩幅。木曜は痕跡なし。金曜、向きが外へ変わった。",
+                Body = "月曜、玄関に足跡。火曜は同じ歩幅。木曜は痕跡なし。金曜、向きが外へ変わった。",
                 Brief = "本棚の人型。関係は不明。"
             }
         };
 
-        public const string Provisional = "四本指の通行人、わが家を横断";
+        public const string Provisional = "四本指の通行人、わが家に現れる";
 
         public NotebookScreen Screen = NotebookScreen.Cover;
         public bool Printed;
@@ -106,13 +106,13 @@ namespace OccultNews
                 {
                     Title = "月曜・1日目",
                     Photo = "玄関の足跡",
-                    Pencil = "指は四本。三つ、湿っている",
+                    Pencil = "湿った足跡が三つ。指は四本",
                     Ink = "近い"
                 },
                 new PageNote
                 {
                     Title = "火曜・2日目",
-                    Photo = "壁際までの足跡",
+                    Photo = "壁際の足跡",
                     Pencil = "同じ歩幅のまま、壁際まで続いていた",
                     Ink = "近い",
                     Scrap = true
@@ -125,7 +125,7 @@ namespace OccultNews
                     Title = "水曜・3日目",
                     Photo = "玄関の足跡",
                     Pencil = "指は四本。水がまだ乾いていない",
-                    Ink = "近い。ページに残して"
+                    Ink = "近い"
                 });
             }
             return pages;
@@ -191,7 +191,7 @@ namespace OccultNews
 
         public string SerialLabel()
         {
-            return PageTitle != null && PageTitle.StartsWith("火曜") ? "壁際までの足跡" : "玄関の足跡";
+            return PageTitle != null && PageTitle.StartsWith("火曜") ? "壁際の足跡" : "玄関の足跡";
         }
 
         public string CoverWeekday()
@@ -285,7 +285,7 @@ namespace OccultNews
             {
                 Printed = true;
                 HasScrap = true;
-                Headline = "指が四本の足跡が、玄関から外まで続いていた";
+                Headline = "壁際まで続いた足跡、金曜には外へ";
                 IssueFrom = "print";
                 Lead = 2;
                 Sunday = true;
@@ -294,7 +294,7 @@ namespace OccultNews
             {
                 Printed = true;
                 HasScrap = true;
-                Headline = "指が四本の足跡が、玄関から外まで続いていた";
+                Headline = "壁際まで続いた足跡、金曜には外へ";
                 ShelfEntry = "cover";
                 PageTitle = "第2週";
                 Sunday = true;
