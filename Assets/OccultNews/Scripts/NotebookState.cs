@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using OccultNews.SceneGate;
 
 namespace OccultNews
 {
@@ -16,7 +18,8 @@ namespace OccultNews
         Extra,
         Issue,
         Shelf,
-        Field
+        Field,
+        Search
     }
 
     public sealed class BackIssue
@@ -36,6 +39,7 @@ namespace OccultNews
         public string Pencil;
         public string Ink;
         public bool Scrap;
+        public bool Blank;
     }
 
     public sealed class NotebookState
@@ -61,6 +65,10 @@ namespace OccultNews
                 Brief = "本棚の人型。関係は不明。"
             }
         };
+
+        static readonly string[] Weekdays = { "月曜", "火曜", "水曜", "木曜", "金曜", "土曜" };
+        public const int ThinDay = 4;
+        public const int SundayIndex = 7;
 
         public const string Provisional = "四本指の通行人、わが家に現れる";
 
@@ -92,6 +100,9 @@ namespace OccultNews
         public string PageTitle = "水曜・3日目";
         public bool Editing;
         public bool Taking;
+        public SceneDay Day = new SceneDay(3, _ => null);
+        /// <summary>Pages of the days played through after a search was given up.</summary>
+        public List<PageNote> Played = new List<PageNote>();
 
         public static NotebookState Fresh()
         {
@@ -118,7 +129,11 @@ namespace OccultNews
                     Scrap = true
                 }
             };
-            if (Thin)
+            if (Played.Count > 0)
+            {
+                pages.AddRange(Played);
+            }
+            else if (Thin)
             {
                 pages.Add(new PageNote
                 {
@@ -133,7 +148,73 @@ namespace OccultNews
 
         public int TodayIndex()
         {
-            return Thin ? 3 : 2;
+            return Day.Day - 1;
+        }
+
+        public static string TitleFor(int day) => Weekdays[day - 1] + "・" + day + "日目";
+
+        public void StartDay(int day, Func<int, SceneRequirement> requirementFor)
+        {
+            Day = new SceneDay(day, requirementFor);
+        }
+
+        /// <summary>Gives up today's search. The day keeps no record and the next day opens.</summary>
+        public bool GiveUpSearch(SceneGateFlow flow)
+        {
+            var title = TitleFor(Day.Day);
+            if (!Day.GiveUp(flow)) return false;
+            Played.Add(new PageNote { Title = title, Blank = true });
+            OpenNextDay();
+            return true;
+        }
+
+        /// <summary>Days only follow one another once a search has been given up; the full week is not built yet.</summary>
+        public bool DaysAdvance => Day.AnySkipped;
+
+        /// <summary>Closes the current day with whatever was recorded and opens the next.</summary>
+        public void FinishDay(string caption)
+        {
+            var recorded = Saved || HasScrap;
+            var photo = recorded && HasPhoto();
+            Played.Add(new PageNote
+            {
+                Title = TitleFor(Day.Day),
+                Photo = photo ? caption : null,
+                Pencil = Pencil,
+                Ink = photo && ShotTrace ? "近い" : "",
+                Scrap = recorded && HasScrap,
+                Blank = !recorded
+            });
+            Day.Next();
+            OpenNextDay();
+        }
+
+        void OpenNextDay()
+        {
+            Pencil = "";
+            ShotTrace = ShotFloor = HasScrap = Saved = DayClosed = false;
+            Hinted = Focused = FreeRoam = Taking = false;
+            FreeLeft = true;
+            if (Day.Day >= SundayIndex)
+            {
+                Thin = false;
+                Sunday = true;
+                PageTitle = "日曜";
+                Screen = NotebookScreen.Sunday;
+                return;
+            }
+            Thin = Day.Day == ThinDay;
+            Page = TodayIndex();
+            PageTitle = TitleFor(Day.Day);
+            Screen = TodayScreen();
+        }
+
+        /// <summary>The week's article, with skipped days left without a record.</summary>
+        public string IssueBody(string body)
+        {
+            if (Day.WasSkipped(3)) body = body.Replace("水曜も同じ足跡。", "水曜は記録なし。");
+            if (Day.WasSkipped(5)) body = body.Replace("金曜は外へ続いた。", "金曜は記録なし。");
+            return body;
         }
 
         public NotebookScreen TodayScreen()
@@ -167,6 +248,7 @@ namespace OccultNews
                 case NotebookScreen.Extra: return "extra";
                 case NotebookScreen.Issue: return "issue";
                 case NotebookScreen.Shelf: return "shelf";
+                case NotebookScreen.Search: return "field";
                 default: return "cover";
             }
         }
@@ -197,8 +279,7 @@ namespace OccultNews
         public string CoverWeekday()
         {
             if (Printed || Sunday) return "日曜";
-            if (Thin) return "木曜";
-            return "水曜";
+            return Weekdays[Math.Min(Day.Day, Weekdays.Length) - 1];
         }
 
         public bool TraceInFrame()
@@ -221,12 +302,14 @@ namespace OccultNews
             if (id == "thin")
             {
                 Thin = true;
+                Day = new SceneDay(ThinDay, _ => null);
                 Page = 3;
                 PageTitle = "木曜・4日目";
             }
             if (id == "blank")
             {
                 Thin = true;
+                Day = new SceneDay(ThinDay, _ => null);
                 Page = 3;
                 PageTitle = "木曜・4日目";
                 Pencil = "異常なし。窓だけ冷たい";
@@ -331,6 +414,8 @@ namespace OccultNews
             PageTitle = other.PageTitle;
             Editing = other.Editing;
             Taking = other.Taking;
+            Day = other.Day;
+            Played = other.Played;
         }
 
         static NotebookScreen ScreenFor(string id)

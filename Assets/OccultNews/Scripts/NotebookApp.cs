@@ -40,6 +40,7 @@ namespace OccultNews
             EnsureAssets();
             EnsureEventSystem();
             BuildChrome();
+            EnsureGate();
             RefreshNow();
         }
 
@@ -193,7 +194,9 @@ namespace OccultNews
         void ShowSample(string id)
         {
             StopHint();
+            gate.Cancel();
             state.ShowSample(id);
+            StartDay();
             RequestRefresh(id == "field");
         }
 
@@ -229,7 +232,9 @@ namespace OccultNews
                 child.SetActive(false);
                 Destroy(child);
             }
-            screenRoot.GetComponent<Image>().color = state.Screen == NotebookScreen.Field ? Night : Desk;
+            var searching = state.Screen == NotebookScreen.Search;
+            stage.parent.GetComponent<Image>().color = searching ? Color.clear : Desk;
+            screenRoot.GetComponent<Image>().color = searching ? Color.clear : state.Screen == NotebookScreen.Field ? Night : Desk;
             switch (state.Screen)
             {
                 case NotebookScreen.Cover: BuildCover(); break;
@@ -245,6 +250,7 @@ namespace OccultNews
                 case NotebookScreen.Issue: BuildIssue(); break;
                 case NotebookScreen.Shelf: BuildShelf(); break;
                 case NotebookScreen.Field: BuildField(); break;
+                case NotebookScreen.Search: BuildSearch(); break;
             }
             HighlightRail();
             WarmFonts(stage.parent);
@@ -288,10 +294,11 @@ namespace OccultNews
             Box(p, 342, 26, 26, 734, Ink, "Spine");
             Inked(p, 270, 70, "オカルト", 74, InkStyle.Rough(Ink, .8f, .04f, .3f, 30, track: .98f), bold);
             Inked(p, 184, 150, "新聞部", 84, InkStyle.Rough(Ink, .6f, .03f, .3f, 34, sy: 1.1f));
-            Shadow(p, 66, 520, 250, 96, 5, 1, .5f);
-            Box(p, 66, 520, 250, 96, White);
-            Line(p, 86, 551, "第3週", 22, Ink);
-            Inked(p, 194, 542, state.CoverWeekday(), 50, InkStyle.Ghost(Ghost, false, -0.08f));
+            Shadow(p, 66, 492, 250, 96, 5, 1, .5f);
+            Box(p, 66, 492, 250, 96, White);
+            Line(p, 86, 523, "第3週", 22, Ink);
+            Inked(p, 194, 514, state.CoverWeekday(), 50, InkStyle.Ghost(Ghost, false, -0.08f));
+            BuildCredit(p);
         }
 
         void BuildToday()
@@ -388,6 +395,7 @@ namespace OccultNews
             if (state.HasScrap) Scrap(body, y + 100);
             Secondary("閉じる", CloseBook);
             if (free) Primary("もう一度現場へ", EnterFree);
+            else if (state.DaysAdvance) Primary("今日の記録を終える", FinishDay);
         }
 
         void BuildBlank()
@@ -405,7 +413,13 @@ namespace OccultNews
             var index = Mathf.Clamp(state.Page, 0, pages.Count - 1);
             var item = pages[index];
             var body = Page(item.Title, true, 824);
-            var y = Entry(body, item.Photo, ShotFor(item.Photo), item.Ink, true, true);
+            if (item.Blank)
+            {
+                Pic(body, "stain", 20, 60, 300, 340);
+                Note(body, 80, item.Pencil);
+                return;
+            }
+            var y = Entry(body, item.Photo, item.Photo != null ? ShotFor(item.Photo) : null, item.Ink, true, true);
             Note(body, y, item.Pencil);
             if (item.Scrap) Scrap(body, 530);
         }
@@ -457,6 +471,7 @@ namespace OccultNews
             string[] days = { "月", "火", "水" };
             for (var i = 0; i < days.Length; i++)
             {
+                if (state.Day.WasSkipped(i + 1)) continue;
                 var index = i;
                 float x = 32 + i * 60, y = 412;
                 if (state.Lead == i) Box(p, x - 4, y - 4, 58, 116, Yellow, "Selected");
@@ -469,7 +484,7 @@ namespace OccultNews
                 });
             }
             Box(p, 28, 540, 334, 2, Ink);
-            Vertical(p, 362, 556, Glyphs.Wrap(IssueBody, 9, true), 17, Ink, 19, 28, false);
+            Vertical(p, 362, 556, Glyphs.Wrap(state.IssueBody(IssueBody), 9, true), 17, Ink, 19, 28, false);
             var boxH = state.Rare ? 134 : 172;
             Frame(p, 28, 558, 178, boxH, Ink, 1.5f);
             Box(p, 170, 558, 36, boxH, Ink);
@@ -523,7 +538,7 @@ namespace OccultNews
             var names = new[] { "月曜の足跡", "壁際の足跡", "玄関の足跡" };
             var headline = archive != null ? archive.Headline : scoop ? ScoopTitle : state.PrintedHeadline();
             var caption = archive != null ? archive.Photo : scoop ? "本棚の人型" : names[Mathf.Clamp(state.Lead, 0, 2)];
-            var copy = archive != null ? archive.Body : IssueBody;
+            var copy = archive != null ? archive.Body : state.IssueBody(IssueBody);
 
             var top = 40f;
             if (scoop)
@@ -775,6 +790,16 @@ namespace OccultNews
         void EnterField()
         {
             StopHint();
+            if (!state.Day.CanShoot)
+            {
+                BeginSearch();
+                return;
+            }
+            OpenField();
+        }
+
+        void OpenField()
+        {
             state.FreeRoam = false;
             state.Screen = NotebookScreen.Field;
             state.LookX = 0;
@@ -808,8 +833,20 @@ namespace OccultNews
             RequestRefresh();
         }
 
+        void FinishDay()
+        {
+            StopHint();
+            state.FinishDay(EntryCaption);
+            RequestRefresh();
+        }
+
         void ClosePage()
         {
+            if (state.DaysAdvance)
+            {
+                FinishDay();
+                return;
+            }
             state.DayClosed = true;
             state.FreeLeft = false;
             state.Screen = NotebookScreen.Cover;
@@ -834,7 +871,7 @@ namespace OccultNews
 
         void Shutter()
         {
-            if (state.Taking) return;
+            if (state.Taking || state.Screen != NotebookScreen.Field || !state.Day.CanShoot) return;
             state.Taking = true;
             StartCoroutine(TakePhoto());
         }

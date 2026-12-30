@@ -7,7 +7,9 @@ namespace OccultNews.Editor
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith("Assets/OccultNews/Resources/OccultUI/")) return;
+            // The logo must keep its aspect ratio, so it skips the default power-of-two scaling too.
+            if (!assetPath.StartsWith("Assets/OccultNews/Resources/OccultUI/") &&
+                !assetPath.StartsWith("Assets/OccultNews/Resources/OccultCredits/")) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Default;
             importer.npotScale = TextureImporterNPOTScale.None;
