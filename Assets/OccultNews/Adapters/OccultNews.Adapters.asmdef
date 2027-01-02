@@ -1,7 +1,10 @@
 {
-    "name": "OccultNews.SceneGate",
-    "rootNamespace": "OccultNews.SceneGate",
-    "references": [],
+    "name": "OccultNews.Adapters",
+    "rootNamespace": "OccultNews.Adapters",
+    "references": [
+        "OccultNews.Domain",
+        "OccultNews.Application"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

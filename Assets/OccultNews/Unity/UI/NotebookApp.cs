@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using OccultNews.Adapters;
+using OccultNews.Application;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -11,7 +13,9 @@ namespace OccultNews
     {
         const string IssueBody = "月曜、足跡が三つ。火曜は壁際まで。水曜も同じ足跡。木曜は痕跡なし。金曜は外へ続いた。";
 
-        NotebookState state;
+        NotebookSession session;
+        PointerLookInput look;
+        NotebookState state => session.State;
         RectTransform screenRoot;
         RectTransform stage;
         bool wide;
@@ -36,7 +40,6 @@ namespace OccultNews
 
         void Awake()
         {
-            state = NotebookState.Fresh();
             EnsureAssets();
             EnsureEventSystem();
             BuildChrome();
@@ -194,9 +197,8 @@ namespace OccultNews
         void ShowSample(string id)
         {
             StopHint();
-            gate.Cancel();
-            state.ShowSample(id);
-            StartDay();
+            HoldSearch(false);
+            session.ShowSample(id);
             RequestRefresh(id == "field");
         }
 
@@ -450,7 +452,7 @@ namespace OccultNews
             }
             if (state.Editing)
             {
-                var input = HeadlineField(p, 222, top, 140, 486 - top, state.Headline, "", v => state.Headline = v,
+                var input = HeadlineField(p, 222, top, 140, 486 - top, state.Headline, "", v => session.SetHeadline(v),
                     (idle, v) => IdleHeadline(idle, 140, 486 - top, v, ""));
                 input.ActivateInputField();
             }
@@ -479,7 +481,7 @@ namespace OccultNews
                 Line(p, x + 25, y + 84, days[i], 16, Ink, true, 1);
                 Hit(p, days[i], x - 4, y - 4, 58, 116, () =>
                 {
-                    state.Lead = index;
+                    session.SelectLead(index);
                     RequestRefresh();
                 });
             }
@@ -502,7 +504,7 @@ namespace OccultNews
             Frame(p, 222, 86, 140, 420, Ink, 1.5f);
             Box(p, 222, 86, 140, 34, Ink);
             Label(p, "一面の見出し", 222, 86, 140, 34, 16, News, true, TextAnchor.MiddleCenter);
-            HeadlineField(p, 222, 120, 140, 386, state.ScoopHeadline, "見出しを書く", v => state.ScoopHeadline = v,
+            HeadlineField(p, 222, 120, 140, 386, state.ScoopHeadline, "見出しを書く", v => session.SetScoopHeadline(v),
                 (idle, v) => IdleHeadline(idle, 140, 386, v, "見出しを書く"));
             Shot(p, "fig", 28, 86, 178, 388);
             Line(p, 28, 484, "本棚の人型", 14, Ink);
@@ -513,7 +515,7 @@ namespace OccultNews
             Shot(p, LeadShot, 28, 546, 132, 184);
             Secondary("号外をやめる", () =>
             {
-                state.Screen = NotebookScreen.Sunday;
+                session.CancelExtra();
                 RequestRefresh();
             });
             Primary("号外を刷る", PrintExtra);
@@ -564,7 +566,7 @@ namespace OccultNews
             if (!hideHome)
                 Secondary("手帳の表紙へ", () =>
                 {
-                    state.Screen = NotebookScreen.Cover;
+                    session.ReturnToCover();
                     RequestRefresh();
                 });
             Secondary("これまでの号", OpenShelf, true);
@@ -616,9 +618,7 @@ namespace OccultNews
                 ShelfColumn(slot++, "第3号", "今週", state.FrontIsScoop ? ScoopTitle : state.PrintedHeadline(),
                     state.FrontIsScoop ? "fig" : LeadShot, Yellow, true, () =>
                     {
-                        state.Reading = -1;
-                        state.IssueFrom = "shelf";
-                        state.Screen = NotebookScreen.Issue;
+                        session.OpenShelfIssue(-1, true);
                         RequestRefresh();
                     });
             }
@@ -628,16 +628,13 @@ namespace OccultNews
                 var issue = NotebookState.Archive[i];
                 ShelfColumn(slot++, issue.Number, issue.Span, issue.Headline, ShotFor(issue.Photo), i == 0 ? News : Hex(0xdcdcd6), false, () =>
                 {
-                    state.Reading = index;
-                    state.IssueFrom = "shelf";
-                    state.Screen = NotebookScreen.Issue;
+                    session.OpenShelfIssue(index, false);
                     RequestRefresh();
                 });
             }
             Secondary("戻る", () =>
             {
-                state.Screen = state.ShelfEntry == "issue" ? NotebookScreen.Issue :
-                    state.ShelfEntry == "sunday" ? NotebookScreen.Sunday : NotebookScreen.Cover;
+                session.LeaveShelf();
                 RequestRefresh();
             });
         }
@@ -690,7 +687,7 @@ namespace OccultNews
             if (state.FreeRoam)
                 Chip(v, 16, 44, "‹ 手帳に戻る", () =>
                 {
-                    state.Screen = NotebookScreen.After;
+                    session.ReturnFromFree();
                     RequestRefresh();
                 }, false);
             else Line(v, 20, 52, state.PageTitle, 16, White);
@@ -709,19 +706,19 @@ namespace OccultNews
             var trigger = v.gameObject.AddComponent<EventTrigger>();
             var origin = Vector2.zero;
             On(trigger, EventTriggerType.PointerDown, e => origin = e.position);
+            look.Reset(state.LookX, state.LookY);
             On(trigger, EventTriggerType.Drag, e =>
             {
-                var delta = e.delta;
-                state.LookX = Mathf.Clamp(state.LookX - delta.x / 220f, -1f, 1f);
-                state.LookY = Mathf.Clamp(state.LookY + delta.y / 240f, 0f, 1f);
+                look.Drag(e.delta.x, e.delta.y);
+                session.ApplyLook(look.LookX, look.LookY);
                 ApplyLook();
             });
             On(trigger, EventTriggerType.PointerUp, e =>
             {
                 var delta = e.position - origin;
-                if (state.FreeRoam && delta.y < -110f && Mathf.Abs(delta.y) > Mathf.Abs(delta.x))
+                if (state.FreeRoam && look.SwipedDown(delta.x, delta.y))
                 {
-                    state.Screen = NotebookScreen.After;
+                    session.ReturnFromFree();
                     RequestRefresh();
                 }
                 else HighlightRail();
@@ -761,82 +758,51 @@ namespace OccultNews
         void OpenBook()
         {
             StopHint();
-            if (state.Printed)
-            {
-                state.Reading = -1;
-                state.Screen = NotebookScreen.Issue;
-                state.IssueFrom = "print";
-            }
-            else if (state.Sunday)
-            {
-                state.Screen = NotebookScreen.Sunday;
-                state.PageTitle = "日曜";
-            }
-            else
-            {
-                state.Page = state.TodayIndex();
-                state.Screen = state.TodayScreen();
-            }
+            session.OpenBook();
             RequestRefresh();
         }
 
         void CloseBook()
         {
             StopHint();
-            state.Screen = NotebookScreen.Cover;
+            session.CloseBook();
             RequestRefresh();
         }
 
         void EnterField()
         {
             StopHint();
-            if (!state.Day.CanShoot)
+            if (!session.TryEnterField())
             {
                 BeginSearch();
                 return;
             }
-            OpenField();
+            RequestRefresh(!state.Thin);
         }
 
         void OpenField()
         {
-            state.FreeRoam = false;
-            state.Screen = NotebookScreen.Field;
-            state.LookX = 0;
-            state.LookY = 0.16f;
-            state.Focused = false;
-            state.Hinted = false;
+            session.OpenField();
             RequestRefresh(!state.Thin);
         }
 
         void EnterFree()
         {
             StopHint();
-            state.FreeRoam = true;
-            state.Screen = NotebookScreen.Field;
-            state.LookX = 0.22f;
-            state.LookY = 0.16f;
-            state.Focused = false;
-            state.Hinted = false;
+            session.EnterFree();
             RequestRefresh();
         }
 
         void SaveLine()
         {
-            state.Saved = true;
-            if (state.Thin)
-            {
-                state.DayClosed = true;
-                state.FreeLeft = false;
-            }
-            state.Screen = NotebookScreen.After;
+            session.SaveLine();
             RequestRefresh();
         }
 
         void FinishDay()
         {
             StopHint();
-            state.FinishDay(EntryCaption);
+            session.FinishDay(EntryCaption);
             RequestRefresh();
         }
 
@@ -847,32 +813,21 @@ namespace OccultNews
                 FinishDay();
                 return;
             }
-            state.DayClosed = true;
-            state.FreeLeft = false;
-            state.Screen = NotebookScreen.Cover;
+            session.ClosePage();
             RequestRefresh();
         }
 
         void EndDay()
         {
             StopHint();
-            if (!state.Saved && !state.HasScrap)
-            {
-                state.FreeLeft = false;
-                state.Screen = NotebookScreen.Blank;
-                RequestRefresh();
-                return;
-            }
-            state.DayClosed = true;
-            state.FreeLeft = false;
-            state.Screen = NotebookScreen.After;
+            session.EndDay();
             RequestRefresh();
         }
 
         void Shutter()
         {
-            if (state.Taking || state.Screen != NotebookScreen.Field || !state.Day.CanShoot) return;
-            state.Taking = true;
+            if (!session.CanShoot()) return;
+            session.BeginShot();
             StartCoroutine(TakePhoto());
         }
 
@@ -880,103 +835,50 @@ namespace OccultNews
         {
             if (flash != null) flash.color = new Color(1, 1, 1, 0.82f);
             yield return new WaitForSeconds(0.15f);
-            state.Taking = false;
             StopHint();
-            var figure = (state.FreeRoam || state.Thin) && state.FigureInFrame();
-            var trace = !state.FreeRoam && !state.Thin && (state.Focused || state.TraceInFrame());
-            if (figure && trace)
-            {
-                state.ShotTrace = true;
-                state.HasScrap = true;
-                state.Screen = NotebookScreen.Scoop;
-            }
-            else if (figure)
-            {
-                state.HasScrap = true;
-                state.Screen = NotebookScreen.Scoop;
-            }
-            else
-            {
-                state.ShotTrace = trace;
-                state.ShotFloor = !trace;
-                state.Screen = NotebookScreen.Paste;
-            }
+            session.CompleteShot();
             RefreshNow();
         }
 
         void PrintIssue()
         {
-            state.Editing = false;
-            state.Printed = true;
-            state.FrontIsScoop = false;
-            state.Reading = -1;
-            state.IssueFrom = "print";
-            state.Sunday = true;
-            state.Screen = NotebookScreen.Issue;
+            session.PrintIssue();
             RequestRefresh();
         }
 
         void PrintExtra()
         {
-            state.Printed = true;
-            state.FrontIsScoop = true;
-            state.Reading = -1;
-            state.IssueFrom = "print";
-            state.Sunday = true;
-            state.Screen = NotebookScreen.Issue;
+            session.PrintExtra();
             RequestRefresh();
         }
 
         void OpenExtra()
         {
-            if (!state.Rare) return;
-            state.Screen = NotebookScreen.Extra;
+            session.OpenExtra();
             RequestRefresh();
         }
 
         void ToggleRewrite()
         {
-            state.Editing = !state.Editing;
+            session.ToggleRewrite();
             RequestRefresh();
         }
 
         void OpenShelf()
         {
-            var from = state.Screen;
-            if (from == NotebookScreen.Cover || from == NotebookScreen.Sunday)
-                state.ShelfEntry = from == NotebookScreen.Cover ? "cover" : "sunday";
-            else if (from == NotebookScreen.Issue && !(state.IssueFrom == "shelf" && (state.ShelfEntry == "cover" || state.ShelfEntry == "sunday")))
-                state.ShelfEntry = "issue";
-            state.Screen = NotebookScreen.Shelf;
+            session.OpenShelf();
             RequestRefresh();
         }
 
         void OlderPage()
         {
-            if (!CanFlip()) return;
-            if (state.Page <= 0) return;
-            state.Page -= 1;
-            state.Screen = NotebookScreen.Week;
-            RequestRefresh();
+            if (session.OlderPage()) RequestRefresh();
         }
 
         void NewerPage()
         {
-            if (state.Screen != NotebookScreen.Week) return;
-            state.Page += 1;
-            if (state.Page >= state.TodayIndex())
-            {
-                state.Page = state.TodayIndex();
-                state.Screen = state.TodayScreen();
-            }
+            session.NewerPage();
             RequestRefresh();
-        }
-
-        bool CanFlip()
-        {
-            return state.Screen == NotebookScreen.Today || state.Screen == NotebookScreen.Thin ||
-                   state.Screen == NotebookScreen.After || state.Screen == NotebookScreen.Blank ||
-                   state.Screen == NotebookScreen.Week;
         }
 
         void ArmHint()
@@ -991,7 +893,7 @@ namespace OccultNews
             yield return new WaitForSeconds(3.6f);
             hintRoutine = null;
             if (state.Screen != NotebookScreen.Field || state.FreeRoam || state.Thin) yield break;
-            state.Hinted = true;
+            session.RevealHint();
             ShowSlip();
             HighlightRail();
         }
@@ -1013,9 +915,8 @@ namespace OccultNews
         void ApplyLook()
         {
             if (world == null) return;
-            var focus = !state.FreeRoam && !state.Thin && state.TraceInFrame();
-            state.Focused = focus;
-            if (focus) state.Hinted = true;
+            session.ApplyLook(state.LookX, state.LookY);
+            var focus = state.Focused;
             var view = viewport.rect.size;
             Vector2 size, centre, at;
             float scale;

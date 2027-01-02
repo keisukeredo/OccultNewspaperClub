@@ -213,7 +213,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7c4e9a1b2d8f4e6a9c0b1d2e3f4a5b6c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::OccultNews.NotebookApp
+  m_EditorClassIdentifier: OccultNews.Unity::OccultNews.NotebookApp
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

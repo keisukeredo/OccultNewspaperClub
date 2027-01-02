@@ -347,8 +347,8 @@ namespace OccultNews
             On(trigger, EventTriggerType.PointerUp, e =>
             {
                 var delta = e.position - origin;
-                if (Mathf.Abs(delta.x) < 56f || Mathf.Abs(delta.x) < Mathf.Abs(delta.y)) return;
-                if (delta.x > 0) OlderPage();
+                if (!look.SwipedPage(delta.x, delta.y, out var direction)) return;
+                if (direction < 0) OlderPage();
                 else NewerPage();
             });
             return Node(p, "Body");
@@ -479,7 +479,7 @@ namespace OccultNews
         void PencilField(RectTransform p, float y)
         {
             var size = (state.Pencil ?? "").Length > 17 ? 15 : 16;
-            var input = Input(p, 36, y - 4, 270, 32, state.Pencil, "一行メモを書く", size, Pen, 48, v => state.Pencil = v, out _);
+            var input = Input(p, 36, y - 4, 270, 32, state.Pencil, "一行メモを書く", size, Pen, 48, v => session.SetPencil(v), out _);
             var avoider = input.gameObject.AddComponent<KeyboardAvoider>();
             avoider.Input = input;
             avoider.Page = screenRoot;

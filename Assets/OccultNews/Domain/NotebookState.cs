@@ -284,7 +284,7 @@ namespace OccultNews
 
         public bool TraceInFrame()
         {
-            return LookY > 0.55f && UnityEngine.Mathf.Abs(LookX) < 0.42f;
+            return LookY > 0.55f && Math.Abs(LookX) < 0.42f;
         }
 
         public bool FigureInFrame()

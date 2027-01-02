@@ -1,4 +1,6 @@
 using System;
+using OccultNews.Adapters;
+using OccultNews.Application;
 using OccultNews.SceneGate;
 using UnityEngine;
 using UnityEngine.UI;
@@ -25,7 +27,8 @@ namespace OccultNews
         [Tooltip("この秒数だけ映り続けたら見つかったとみなします。")]
         [SerializeField, Min(0f)] float placeHoldSeconds = 0.6f;
 
-        SceneGateController gate;
+        SceneGateController gateController;
+        IPlaceGate gate;
         RectTransform searchBar;
         string searchShown;
         bool askingToGiveUp;
@@ -50,30 +53,33 @@ namespace OccultNews
 
         void EnsureGate()
         {
-            gate = SceneGateController.Create(gameObject, placeMinCoverage, placeHoldSeconds);
+            gateController = SceneGateController.Create(gameObject, placeMinCoverage, placeHoldSeconds);
+            gate = new SceneGateAdapter(gateController);
+            look = new PointerLookInput();
+            session = new NotebookSession(new MemoryNotebookStore(), gate, Settings());
             StartDay();
         }
+
+        PlaceSettings Settings() => new PlaceSettings
+        {
+            RequirePlace = requirePlace,
+            KaiiId = kaiiId,
+            Schedule = placeSchedule,
+            Fallback = placeRequirement,
+            MinCoverage = placeMinCoverage,
+            HoldSeconds = placeHoldSeconds
+        };
 
         void StartDay()
         {
             HoldSearch(false);
-            state.StartDay(state.Day.Day, RequirementOn);
-            // Previews that open inside the field or after the shoot skip the search.
-            if (state.Screen == NotebookScreen.Field || state.Saved || state.HasScrap) state.Day.Unlock();
-        }
-
-        SceneRequirement RequirementOn(int day)
-        {
-            if (!requirePlace || day == NotebookState.ThinDay) return null;
-            return placeSchedule.For(kaiiId, day, placeRequirement);
+            session.StartDay();
         }
 
         void BeginSearch()
         {
             HoldSearch(false);
-            gate.ClearSimulation();
-            state.Screen = NotebookScreen.Search;
-            state.Day.Search(gate.Flow, OpenField);
+            session.BeginSearch(OpenField);
             if (state.Screen == NotebookScreen.Search) RequestRefresh();
         }
 
@@ -92,7 +98,7 @@ namespace OccultNews
         void GiveUpSearch()
         {
             HoldSearch(false);
-            state.GiveUpSearch(gate.Flow);
+            session.GiveUpSearch();
             RequestRefresh();
         }
 
