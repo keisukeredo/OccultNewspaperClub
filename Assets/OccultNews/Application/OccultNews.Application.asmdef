@@ -1,0 +1,16 @@
+{
+    "name": "OccultNews.Application",
+    "rootNamespace": "OccultNews.Application",
+    "references": [
+        "OccultNews.Domain"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

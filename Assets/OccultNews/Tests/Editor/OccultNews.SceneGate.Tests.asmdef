@@ -2,7 +2,9 @@
     "name": "OccultNews.SceneGate.Tests",
     "rootNamespace": "OccultNews.SceneGate.Tests",
     "references": [
-        "OccultNews.SceneGate",
+        "OccultNews.Domain",
+        "OccultNews.Application",
+        "OccultNews.Adapters",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
